@@ -144,7 +144,11 @@ async function start(env = process.env, log = console) {
     try {
       if (!site && req.headers.referer) from = new URL(req.headers.referer).host === req.headers.host ? "the setup page" : "another website";
     } catch {}
-    log.log(`[bookmarklet] script requested from ${from}`);
+    // Which kind of device, in the broadest terms, for when it works on one
+    // and not on another. iPads usually present themselves as a Mac.
+    const agent = String(req.headers["user-agent"] || "");
+    const device = /iPhone/.test(agent) ? "iPhone" : /iPad|Macintosh/.test(agent) ? "iPad or Mac" : /Android/.test(agent) ? "Android" : "other device";
+    log.log(`[bookmarklet] script requested from ${from} (${device})`);
     res.setHeader("Cache-Control", "no-cache");
     res.type("application/javascript").send(bookmarklet);
   });
