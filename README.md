@@ -26,7 +26,7 @@ npm install
 npm start
 ```
 
-Then open <http://localhost:3000>. `npm install` also downloads the Chromium build that Turtle Browser drives (about 280 MB).
+Then open <http://localhost:3000>. `npm install` also downloads the Chromium build that Turtle Browser drives (about 280 MB). On a Linux machine that lacks them, it downloads fonts for Chinese, Japanese, Korean, Arabic, Hebrew, Thai, Hindi and emoji as well (about 55 MB), because pages are drawn on the server and need its fonts.
 
 With no access code set, only that computer can open it. To use it from another device on your network, start it with a code and open `http://<your computer's address>:3000` on the other device:
 
@@ -74,6 +74,7 @@ All optional. Set them as environment variables.
 | `CHROMIUM_SANDBOX` | `auto` | `auto` tries Chromium's sandbox and falls back if the host does not allow it; `on` or `off` force it. |
 | `CHROMIUM_ARGS` | none | Extra Chromium command-line switches, separated by spaces. |
 | `PREWARM` | `on` | Start Chromium when the server starts, so the first page opens sooner. `off` waits for the first visitor. |
+| `TURTLE_FONTS` | automatic | Read at install time. `all` always downloads the extra language fonts, `skip` never does. |
 | `DATA_DIR` | `./data` | Where bookmarks, history and tabs are saved. |
 | `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT` | none | Save to Firebase instead of the disk. See below. |
 | `TRUST_PROXY` | automatic | Whether to trust the `X-Forwarded-For` header (on for cloud hosts). |
@@ -115,7 +116,7 @@ Some pages forbid added scripts, and the bookmarklet does nothing there. Open th
 - No file downloads or uploads yet, and PDFs do not display.
 - Some sites show "are you a robot" checks or refuse visitors coming from cloud servers.
 - Right-click menus and long-press menus are not shown.
-- Languages need fonts on the server. The startup log lists whether Chinese, Japanese, Korean, Arabic and emoji fonts are present.
+- Languages need fonts on the server. The install step adds the ones listed above; the startup log says which scripts the server can display. Other scripts may show as empty boxes.
 
 ## Tests
 
@@ -136,4 +137,5 @@ Runs the unit tests and, when Chromium is installed, end-to-end tests that start
 | `src/store.js` | Saves bookmarks, history, settings and tabs (file or Firebase) |
 | `src/urls.js` | Turns what you type into a web address or a search |
 | `src/config.js` | Reads the settings above |
+| `scripts/install-fonts.js` | Install step that downloads language fonts a bare server lacks |
 | `public/` | The page itself: `index.html`, `app.css`, `app.js`, icons, `bookmarklet.js` |

@@ -87,6 +87,62 @@ const FAVICON_SCRIPT = `(async () => {
   return "data:" + type + ";base64," + btoa(bin);
 })()`;
 
+// Draws one character per script and compares it with what an unknown
+// character looks like, to learn which languages this server can display.
+const TEXT_SUPPORT_SCRIPT = `(() => {
+  const c = document.createElement("canvas");
+  c.width = 48;
+  c.height = 48;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.font = "30px sans-serif";
+  g.textBaseline = "top";
+  const ink = (ch) => {
+    g.clearRect(0, 0, 48, 48);
+    g.fillText(ch, 4, 4);
+    return g.getImageData(0, 0, 48, 48).data.join("");
+  };
+  const blank = ink(" ");
+  const boxes = [ink("\\u0378"), ink("\\uFFFF"), ink("\\u{10FFFD}")];
+  const has = (ch) => {
+    const drawn = ink(ch);
+    return drawn !== blank && !boxes.includes(drawn);
+  };
+  return { Latin: has("a"), Chinese: has("\\u4e2d"), Japanese: has("\\u306e"), Korean: has("\\ud55c"), Arabic: has("\\u0639"), Hebrew: has("\\u05e9"), Thai: has("\\u0e01"), Hindi: has("\\u0915"), emoji: has("\\u{1F600}") };
+})()`;
+
+const EXTRA_FONTS_DIR = path.join(__dirname, "..", ".cache", "fonts");
+
+/**
+ * If scripts/install-fonts.js downloaded extra fonts, writes a fontconfig file
+ * that adds them to the system's own fonts and returns its path.
+ */
+function extraFontsConfig() {
+  if (process.platform !== "linux" || process.env.FONTCONFIG_FILE || process.env.FONTCONFIG_PATH) return null;
+  let fonts = [];
+  try {
+    fonts = fs.readdirSync(EXTRA_FONTS_DIR).filter((name) => /\.(ttf|otf|ttc)$/i.test(name));
+  } catch {}
+  if (fonts.length === 0) return null;
+  const xml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const file = path.join(os.tmpdir(), "turtle-browser-fonts.conf");
+  fs.writeFileSync(
+    file,
+    `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <dir>/usr/share/fonts</dir>
+  <dir>/usr/local/share/fonts</dir>
+  <dir prefix="xdg">fonts</dir>
+  <dir>~/.fonts</dir>
+  <dir>${xml(EXTRA_FONTS_DIR)}</dir>
+  <cachedir>${xml(path.join(os.tmpdir(), "turtle-browser-fontconfig"))}</cachedir>
+</fontconfig>
+`
+  );
+  return file;
+}
+
 function clamp(n, min, max) {
   n = Number(n);
   if (!Number.isFinite(n)) return min;
@@ -148,6 +204,7 @@ class Engine extends EventEmitter {
     this.state = "stopped"; // stopped | starting | ready | error
     this.error = "";
     this.userAgents = null;
+    this.textSupport = null;
     this.locale = { languages: "", timezone: "" };
 
     this.clientCount = 0;
@@ -338,6 +395,14 @@ class Engine extends EventEmitter {
     const mode = this.config.chromiumSandbox;
     const attempts = mode === "off" || (mode !== "on" && isRoot) ? [false] : mode === "on" ? [true] : [true, false];
 
+    const env = childEnv();
+    try {
+      const fontsConfig = extraFontsConfig();
+      if (fontsConfig) env.FONTCONFIG_FILE = fontsConfig;
+    } catch (err) {
+      this.log.warn("[engine] could not set up the extra fonts:", err.message);
+    }
+
     let browser = null;
     let sandboxed = false;
     let lastError = null;
@@ -353,7 +418,7 @@ class Engine extends EventEmitter {
           executablePath: this.config.chromiumPath || undefined,
           ignoreDefaultArgs: ["--enable-automation", "--hide-scrollbars"],
           args,
-          env: childEnv(),
+          env,
           handleSIGINT: false,
           handleSIGTERM: false,
           handleSIGHUP: false,
@@ -408,7 +473,23 @@ class Engine extends EventEmitter {
     if (this.titleTimer.unref) this.titleTimer.unref();
 
     this.log.log(`[engine] ${version} started in ${Date.now() - started} ms (sandbox ${sandboxed ? "on" : "off"}, ${this.config.lowPower ? "low-power" : "standard"} mode)`);
+    this._logTextSupport();
     return browser;
+  }
+
+  // Pages are drawn on the server, so its fonts decide which languages show
+  // up as text and which as empty boxes. Logged once per start.
+  async _logTextSupport() {
+    const page = this.sparePage;
+    if (!page || this.textSupport) return;
+    try {
+      this.textSupport = await page.evaluate(TEXT_SUPPORT_SCRIPT);
+      const missing = Object.keys(this.textSupport).filter((script) => !this.textSupport[script]);
+      this.log.log(
+        "[engine] this server can display: " + (Object.keys(this.textSupport).filter((script) => this.textSupport[script]).join(", ") || "no text at all") +
+          (missing.length ? ". NO fonts for: " + missing.join(", ") + " (run the install step again to download them)" : "")
+      );
+    } catch {}
   }
 
   _detachAll() {

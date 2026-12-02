@@ -4,7 +4,6 @@
 
 const http = require("http");
 const path = require("path");
-const { execFile } = require("child_process");
 const express = require("express");
 const { WebSocketServer } = require("ws");
 
@@ -489,7 +488,6 @@ async function start(env = process.env, log = console) {
       `, ad blocking ${config.blockAds ? "on" : "off"}`
   );
   guard.selfTest().then((result) => log.log(`[config] family filter: ${result}`), NOOP);
-  logFonts(log);
   // Have the browser ready for the first visitor. A cloud instance is only
   // started because someone is opening the page, and a missing Chromium shows
   // up in the log straight away. It is shut down again if nobody connects.
@@ -511,22 +509,6 @@ async function start(env = process.env, log = console) {
   }
 
   return { config, server, port, engine, store, guard, auth, accessCode: config.accessCode, close };
-}
-
-// Pages are drawn on the server, so the server's fonts decide which
-// languages show up properly. Logged once to help with troubleshooting.
-function logFonts(log) {
-  const count = (args) =>
-    new Promise((resolve) => {
-      execFile("fc-list", args, { timeout: 5000 }, (err, stdout) => resolve(err ? null : stdout.split("\n").filter(Boolean).length));
-    });
-  Promise.all([count([]), count([":lang=zh"]), count([":lang=ja"]), count([":lang=ko"]), count([":lang=ar"]), count([":color=true"])])
-    .then(([all, zh, ja, ko, ar, emoji]) => {
-      if (all === null) return;
-      const yes = (n) => (n ? "yes" : "NO");
-      log.log(`[config] fonts on this server: ${all} (Chinese ${yes(zh)}, Japanese ${yes(ja)}, Korean ${yes(ko)}, Arabic ${yes(ar)}, emoji ${yes(emoji)})`);
-    })
-    .catch(NOOP);
 }
 
 if (require.main === module) {

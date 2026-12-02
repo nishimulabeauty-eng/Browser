@@ -584,7 +584,9 @@
     if (showStart && renderStage.lastStart !== tab.id) {
       renderStage.lastStart = tab.id;
       els.startInput.value = "";
-      if (!touchMode && !state.panel && els.dialog.hidden) els.startInput.focus();
+      // Put the cursor in the search box, unless the person is already typing somewhere.
+      const elsewhere = document.activeElement && document.activeElement !== document.body && document.activeElement !== els.kbd;
+      if (!touchMode && !state.panel && els.dialog.hidden && !elsewhere) els.startInput.focus();
     }
     if (!showStart) renderStage.lastStart = 0;
     if (!notice) return;
@@ -630,12 +632,25 @@
     e.preventDefault();
     navigate(els.startInput.value);
   });
+  // Focusing the address bar shows the full address, selected, so typing
+  // replaces it. The click that gave it focus must not undo that selection.
+  let keepSelection = false;
   els.address.addEventListener("focus", () => {
     const tab = activeTab();
     els.address.value = tab ? tab.url : "";
-    setTimeout(() => els.address.select(), 0);
+    els.address.select();
+    keepSelection = true;
   });
-  els.address.addEventListener("blur", () => renderToolbar());
+  els.address.addEventListener("mouseup", (e) => {
+    if (!keepSelection) return;
+    keepSelection = false;
+    e.preventDefault();
+  });
+  els.address.addEventListener("input", () => (keepSelection = false));
+  els.address.addEventListener("blur", () => {
+    keepSelection = false;
+    renderToolbar();
+  });
   els.address.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       els.address.blur();
