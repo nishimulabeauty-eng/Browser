@@ -30,5 +30,19 @@
       try { ok = document.execCommand("copy"); } catch {}
     }
     copied.textContent = ok ? "Copied." : "Press and hold the code above to copy it.";
+    try { sessionStorage.setItem("turtle.setup.copied", "1"); } catch {}
   });
+
+  // A bookmark whose address was never replaced still points at this page, so
+  // tapping it just opens this page again. Say so, since that looks exactly
+  // like "nothing happened".
+  let copiedBefore = false;
+  try { copiedBefore = sessionStorage.getItem("turtle.setup.copied") === "1"; } catch {}
+  if (copiedBefore) {
+    const note = document.getElementById("bookmark-test");
+    note.textContent =
+      "This page was just opened again. If that happened when you tapped your bookmark, the bookmark still holds this page's address: " +
+      "the code was not saved into it. Open the bookmark for editing, clear the address line completely, paste the code and save.";
+    note.className = "test-box warn";
+  }
 })();

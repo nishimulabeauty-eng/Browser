@@ -26,9 +26,10 @@
       <ol class="steps">
         <li>Tap <b>Copy code</b> above.</li>
         <li>Tap Safari's Share button, then <b>Add Bookmark</b>, and save. Any name will do.</li>
-        <li>Open Safari's bookmarks, tap <b>Edit</b>, then tap the bookmark you just made.</li>
-        <li>Delete everything in its address, paste the code there, and save.</li>
-        <li>Come back to this page and tap the bookmark. The box below should turn green.</li>
+        <li>Open Safari's bookmarks, tap <b>Edit</b>, then tap the bookmark you just made (or press and hold it and choose Edit).</li>
+        <li>It has two lines: a name and an address. Delete everything in the <b>address</b> (the line that starts with https), paste the code there, and save.</li>
+        <li>Open it for editing once more to check: the address must now start with <b>javascript:</b> and not with https.</li>
+        <li>Come back to this page and tap the bookmark from your bookmarks list. The box below should turn green.</li>
       </ol>
 
       <div id="bookmark-test" class="test-box" role="status">Not tested yet. Tap your new bookmark while this page is open.</div>
@@ -39,7 +40,7 @@
       <p class="hint">Open a website, then tap the bookmark. Tap it again to close Turtle Browser.</p>
       <div class="facts">
         <div><b>Pasting the code into Safari's search bar does not work.</b> Safari refuses to run code typed or pasted there and says JavaScript cannot be used that way. It only runs from a saved bookmark.</div>
-        <div><b>The box above stays grey?</b> The address was not saved exactly. Do steps 3 and 4 again, and make sure the old address is completely gone before you paste.</div>
+        <div><b>The box above stays grey?</b> The code did not run. Almost always the bookmark's address was not replaced: open it for editing and look at the address. If it starts with https, do steps 3 and 4 again. If it starts with javascript: and tapping it still does nothing here, this device does not let bookmarks run code, and the bookmarklet cannot be used on it.</div>
         <div><b>Works here but not on some website?</b> That website does not allow bookmarklets. Safari blocks them on many large sites and that cannot be switched off. Use another website, or use Turtle Browser's own page.</div>
         <div><b>Blank start page?</b> Bookmarklets do nothing there. Open a website first.</div>
       </div>

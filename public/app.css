@@ -378,6 +378,7 @@ svg .solid { fill: currentColor; stroke: none; }
 .setup .facts { margin: 0; }
 .setup .steps b, .setup .hint b { color: var(--text); }
 .test-box { padding: 14px 16px; border: 1.5px dashed var(--line); border-radius: 12px; color: var(--muted); }
+.test-box.warn { border-style: solid; border-color: #ffcf7a; background: #ffcf7a1a; color: var(--text); }
 .test-box.ok { border-style: solid; border-color: var(--accent); background: #69d3a21f; color: var(--text); font-weight: 600; }
 .drag-link, .plain-link { color: var(--accent); }
 .drag-link { padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; }
