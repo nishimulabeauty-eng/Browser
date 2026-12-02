@@ -165,8 +165,19 @@ function hostOf(url) {
   }
 }
 
+// Names that look like they hold a secret, whatever the platform.
+const SECRET_ENV = /^(ACCESS_CODE|SESSION_SECRET|FIREBASE_.*|.*(TOKEN|SECRET|PASSWORD|PASSWD|PRIVATE_KEY|API_KEY))$/i;
+
 function childEnv() {
   const env = {};
+  if (process.platform === "win32") {
+    // Windows programs rely on many system variables to start at all, so
+    // there everything is passed on except what looks like a secret.
+    for (const [key, value] of Object.entries(process.env)) {
+      if (!SECRET_ENV.test(key)) env[key] = value;
+    }
+    return env;
+  }
   for (const key of CHILD_ENV_KEYS) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
@@ -1173,4 +1184,4 @@ class Engine extends EventEmitter {
   }
 }
 
-module.exports = { Engine, describeLaunchError };
+module.exports = { Engine, describeLaunchError, childEnv };

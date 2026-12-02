@@ -28,11 +28,23 @@ npm start
 
 Then open <http://localhost:3000>. `npm install` also downloads the Chromium build that Turtle Browser drives (about 280 MB). On a Linux machine that lacks them, it downloads fonts for Chinese, Japanese, Korean, Arabic, Hebrew, Thai, Hindi and emoji as well (about 55 MB), because pages are drawn on the server and need its fonts.
 
-With no access code set, only that computer can open it. To use it from another device on your network, start it with a code and open `http://<your computer's address>:3000` on the other device:
+With no access code set, only that computer can open it. To use it from another device on your network, start it with a code and open `http://<your computer's address>:3000` on the other device.
+
+On macOS or Linux:
 
 ```bash
 ACCESS_CODE=pick-something-long npm start
 ```
+
+On Windows (PowerShell):
+
+```powershell
+$env:ACCESS_CODE="pick-something-long"; npm start
+```
+
+Your computer's address is the "IPv4 Address" that `ipconfig` shows on Windows (`ip addr` or System Settings elsewhere); it usually looks like `192.168.1.23`. If Windows asks whether Node.js may be reached on private networks, allow it. The computer has to stay on, with that window open, while you use it.
+
+Two things differ from a cloud host when you use it this way, because the address is plain `http`: copying text out of a page to your device's clipboard does not work, and the bookmarklet does not work on `https` websites (browsers refuse to mix the two). Opening the address directly works normally.
 
 Settings can also go in a file named `.env` (one `NAME=value` per line), started with `node --env-file=.env server.js`.
 
