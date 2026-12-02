@@ -138,7 +138,11 @@ async function start(env = process.env, log = console) {
   app.use(
     express.static(path.join(__dirname, "public"), {
       setHeaders(res, file) {
-        res.setHeader("Cache-Control", file.endsWith(".html") ? "no-cache" : "public, max-age=600");
+        // The page, its script and its styles are always checked for a newer
+        // version (a quick "not changed" answer when there is none), so a
+        // browser can never pair a new page with an old script after an
+        // update. Only the icons are kept without asking.
+        res.setHeader("Cache-Control", /\.(png|svg|ico)$/.test(file) ? "public, max-age=86400" : "no-cache");
       },
     })
   );

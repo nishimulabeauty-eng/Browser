@@ -7,6 +7,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
+const http = require("http");
 const os = require("os");
 const path = require("path");
 const { start } = require("../server");
@@ -340,6 +341,25 @@ test("the access code keeps strangers out", { timeout: 30000 }, async (t) => {
   // Guessing is slowed down.
   for (let i = 0; i < 8; i++) await post("guess-" + i);
   assert.equal((await post("green-turtle-42")).status, 429);
+
+  // The page, script and styles are revalidated on every load so they cannot
+  // get out of step after an update.
+  for (const file of ["/", "/app.js", "/app.css", "/bookmarklet.js"]) {
+    const res = await fetch(base + file);
+    assert.equal(res.headers.get("cache-control"), "no-cache", file);
+    if (file !== "/bookmarklet.js") {
+      assert.ok(res.headers.get("etag"), file + " has an ETag");
+      // Asked the way a browser asks when it already holds a copy.
+      const status = await new Promise((resolve, reject) => {
+        http.get(base + file, { headers: { "if-none-match": res.headers.get("etag") } }, (again) => {
+          again.resume();
+          resolve(again.statusCode);
+        }).on("error", reject);
+      });
+      assert.equal(status, 304, file + " answers 'not changed'");
+    }
+  }
+  assert.match((await fetch(base + "/icon.svg")).headers.get("cache-control"), /max-age=86400/);
 
   const page = await fetch(base + "/");
   assert.equal(page.status, 200);
