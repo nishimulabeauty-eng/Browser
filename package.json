@@ -1,6 +1,20 @@
 {
-  "name":"turtle-browser","version":"1.0.0","private":true,
-  "description":"Safari bookmarklet browser-style start panel with optional bookmark sync",
-  "main":"server.js","scripts":{"start":"node server.js"},
-  "dependencies":{"cors":"^2.8.5","express":"^4.21.2","firebase-admin":"^13.0.2"}
+  "name": "turtle-browser",
+  "version": "2.0.0",
+  "private": true,
+  "description": "A browser that runs on a server (cloud or your own computer) and streams the page to any device",
+  "main": "server.js",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "puppeteer": "^25.19.0",
+    "ws": "^8.23.1"
+  }
 }

@@ -1,31 +1,138 @@
 # Turtle Browser
 
-A browser-style panel opened by a Safari bookmarklet. It runs inside the current Safari page; it is not a separate browser and cannot bypass Safari security, school filters, or network restrictions.
+A real web browser that runs on a server and shows up on any device.
 
-## Render settings
-- Runtime: Node
-- Build command: `npm install`
-- Start command: `npm start`
-- Health check: `/api/health`
+Chromium runs on the server (a cloud host such as Render, or your own computer). The Turtle Browser page streams its picture to you and sends your clicks, touches and typing back. Sites open **inside** Turtle Browser, with tabs, an address bar, back and forward, bookmarks and history. Nothing sends you off to Google or another app, and sites that refuse to be embedded in an iframe work, because no iframe is involved.
 
-## Environment variables
-- `FIREBASE_DATABASE_URL`: Firebase Realtime Database URL.
-- `FIREBASE_SERVICE_ACCOUNT`: complete service-account JSON stored only as a secret Render environment variable. Never commit it to GitHub or paste it into chat.
+## What it does
 
-Ask a parent/guardian to help create and store the service-account key securely. The server starts without Firebase variables, but bookmark sync endpoints remain unavailable until configured.
+- Tabs, address bar, back / forward / reload, loading bar, site icons
+- Type a web address, or type words to search (DuckDuckGo by default; Bing, Brave and Google are in Settings)
+- Start page with your bookmarks; bookmarks, history and open tabs are remembered
+- Mouse, keyboard, copy and paste on computers; touch scrolling, pinch and the on-screen keyboard on tablets and phones
+- Links that open a new window become a new tab; page pop-up messages (alert / confirm / prompt) are shown
+- Open it from several devices at once and they share the same tabs
+- Add it to an iPad or phone home screen (Share → Add to Home Screen) to use it full screen
 
-## API
-- `GET /api/health`
-- `GET /api/bookmarks` (Firebase ID token required)
-- `PUT /api/bookmarks` (Firebase ID token required)
+## Run it on your own computer
 
-The bookmarklet currently saves bookmarks locally in Safari. Firebase sign-in and cloud sync are not connected yet.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
-## Make the Safari bookmarklet
-After Render deploys, replace YOUR-RENDER-SERVICE.onrender.com with your Render service hostname in this code:
-
-```javascript
-javascript:(()=>{const s=document.createElement('script');s.src='https://YOUR-RENDER-SERVICE.onrender.com/bookmarklet.js';document.documentElement.appendChild(s)})()
+```bash
+npm install
 ```
 
-Create a Safari bookmark, edit its address, and replace it with the code above. Tap that bookmark while on a webpage to open or close the Turtle Browser panel.
+```bash
+npm start
+```
+
+Then open <http://localhost:3000>. `npm install` also downloads the Chromium build that Turtle Browser drives (about 280 MB).
+
+With no access code set, only that computer can open it. To use it from another device on your network, start it with a code and open `http://<your computer's address>:3000` on the other device:
+
+```bash
+ACCESS_CODE=pick-something-long npm start
+```
+
+Settings can also go in a file named `.env` (one `NAME=value` per line), started with `node --env-file=.env server.js`.
+
+If the Chromium download is blocked where you are, install with `PUPPETEER_SKIP_DOWNLOAD=1 npm install` and point `CHROMIUM_PATH` at a Chrome or Chromium you already have.
+
+## Run it on Render
+
+| Setting | Value |
+| --- | --- |
+| Runtime | Node |
+| Build command | `yarn install` (or `npm install`) |
+| Start command | `yarn start` (or `npm start`) |
+| Health check path | `/api/health` |
+
+Set one environment variable: `ACCESS_CODE`, the code you type to unlock the browser. Without it the server makes up a new code on every start and prints it in the logs.
+
+Render's free plan has 512 MB of memory and a small share of a CPU, so Turtle Browser switches itself to low-power mode there: fewer tabs stay awake, the picture is plainer, and the browser engine shuts down a few minutes after you leave. Pages load noticeably slower than on your own computer, and heavy sites can run out of memory. A paid instance removes most of that.
+
+## Settings
+
+All optional. Set them as environment variables.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `ACCESS_CODE` | none | Code needed to open the browser. Required for anything reachable from the internet. |
+| `PORT` | `3000` | Port to listen on. Cloud hosts set this themselves. |
+| `HOST` | see text | Address to listen on. `127.0.0.1` when no code is set, otherwise `0.0.0.0`. |
+| `SEARCH_ENGINE` | `duckduckgo` | Default search: `duckduckgo`, `bing`, `brave` or `google`. Can be changed in Settings. |
+| `SAFE_BROWSING` | `on` | Family filter: looks sites up through Cloudflare's family DNS, which refuses known malware and adult sites, and asks search engines for safe results. `off` disables it. |
+| `BLOCK_ADS` | `on` | Blocks a short list of the busiest ad and tracker hosts. Saves memory and CPU. |
+| `ALLOW_PRIVATE_NETWORK` | `off` | Lets pages on private addresses (`localhost`, `192.168.x.x`, ...) be opened. Only turn on when running on your own computer. |
+| `LOW_POWER` | automatic | `on` or `off` to override the automatic choice (on when the server has about 1 GB of memory or less). |
+| `MAX_TABS` | 12 (6 low-power) | Most tabs that can be open. |
+| `MAX_LIVE_TABS` | 6 (2 low-power) | Most tabs kept loaded. Others go to sleep and reload when you return. |
+| `IDLE_SHUTDOWN_MINUTES` | 20 (3 low-power) | Chromium is closed this long after the last device disconnects. Tabs are kept. |
+| `STREAM_QUALITY` | 75 (60 low-power) | Picture quality, 20 to 95. |
+| `STREAM_MAX_SCALE` | 2 (1 low-power) | Highest picture sharpness for high-resolution screens. |
+| `CHROMIUM_PATH` | downloaded build | Use a specific Chrome or Chromium program. |
+| `CHROMIUM_SANDBOX` | `auto` | `auto` tries Chromium's sandbox and falls back if the host does not allow it; `on` or `off` force it. |
+| `CHROMIUM_ARGS` | none | Extra Chromium command-line switches, separated by spaces. |
+| `DATA_DIR` | `./data` | Where bookmarks, history and tabs are saved. |
+| `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT` | none | Save to Firebase instead of the disk. See below. |
+| `TRUST_PROXY` | automatic | Whether to trust the `X-Forwarded-For` header (on for cloud hosts). |
+
+## Keeping bookmarks with Firebase (optional)
+
+Free cloud instances lose their disk on every restart, so bookmarks, history and open tabs would be forgotten. Point Turtle Browser at a Firebase Realtime Database and they are kept there instead, under `turtleBrowser/profile`.
+
+1. In the [Firebase console](https://console.firebase.google.com), open your project, go to **Build → Realtime Database** and create a database. Locked mode is fine.
+2. Copy the database address shown at the top of that page (it ends in `firebaseio.com` or `firebasedatabase.app`). That is `FIREBASE_DATABASE_URL`.
+3. Go to **Project settings → Service accounts → Generate new private key**. The contents of the file you get, all of it, is `FIREBASE_SERVICE_ACCOUNT`.
+4. Add both as environment variables on the server (on Render: your service → Environment).
+
+The service-account key is a password to your Firebase project. Put it only in the host's environment settings. Never commit it to GitHub or paste it into a chat.
+
+## The Safari bookmarklet
+
+Opening the site directly (or from the home screen) is the simplest way in. A bookmarklet is also provided: it opens Turtle Browser in a panel over the page you are on, and tapping it again closes the panel.
+
+Make a bookmark, edit its address, and replace it with this, using your own server's address:
+
+```
+javascript:(()=>{const s=document.createElement('script');s.src='https://YOUR-SERVICE.onrender.com/bookmarklet.js';document.documentElement.appendChild(s)})()
+```
+
+Some pages forbid added scripts, and the bookmarklet does nothing there. Open the site directly instead.
+
+## Good to know
+
+- **Websites see the server, not you.** Pages are loaded from the server's internet connection and address. If you use a school or work network or device, its rules about what you may browse still apply to you; Turtle Browser is not for getting around them.
+- **Use an access code.** Anyone who can open the page can browse as your server, so nothing reachable from the internet runs without a code. A few wrong guesses lock that visitor out for some minutes.
+- **The server's own network is off limits.** Pages cannot be used to reach private addresses on the machine or network the server runs on, unless you allow it.
+- **The family filter is best effort.** It depends on Cloudflare's lists and on the server being able to reach Cloudflare's DNS; the startup log says whether it can.
+- **Whoever runs the server can see what is browsed there.** History and open tabs are saved on it (or in your Firebase).
+
+## Limits
+
+- No sound, and video is choppy: only pictures are streamed.
+- No file downloads or uploads yet, and PDFs do not display.
+- Some sites show "are you a robot" checks or refuse visitors coming from cloud servers.
+- Right-click menus and long-press menus are not shown.
+- Languages need fonts on the server. The startup log lists whether Chinese, Japanese, Korean, Arabic and emoji fonts are present.
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the unit tests and, when Chromium is installed, end-to-end tests that start the server, browse a local test site through it and check that private addresses stay blocked.
+
+## How it is put together
+
+| File | Job |
+| --- | --- |
+| `server.js` | Web server and the WebSocket link between the page and the engine |
+| `src/engine.js` | Starts Chromium and manages tabs, the picture stream and input |
+| `src/egress-proxy.js`, `src/netguard.js` | The gate every page request passes: private-address blocking, family filter, ad blocking |
+| `src/auth.js` | Access code and sign-in tokens |
+| `src/store.js` | Saves bookmarks, history, settings and tabs (file or Firebase) |
+| `src/urls.js` | Turns what you type into a web address or a search |
+| `src/config.js` | Reads the settings above |
+| `public/` | The page itself: `index.html`, `app.css`, `app.js`, icons, `bookmarklet.js` |
