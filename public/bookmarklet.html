@@ -9,14 +9,15 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <!-- Unlike the Turtle Browser page itself, this page allows bookmarklets to
-       run on it (see server.js), so a new bookmark can be tested right here. -->
+  <!-- Unlike the Turtle Browser page itself, this page is served without a
+       content security policy (see server.js), so bookmarklets can run on it
+       and a new bookmark can be tested right here. -->
   <div class="page-scroll">
     <main class="setup">
       <h1>Turtle Browser bookmarklet</h1>
       <p class="hint">A bookmarklet is a bookmark that opens Turtle Browser on top of the website you are on.</p>
 
-      <textarea id="code" class="code-box" readonly rows="7" aria-label="Bookmarklet code"></textarea>
+      <textarea id="code" class="code-box" readonly rows="5" aria-label="Bookmarklet code"></textarea>
       <div class="copy-row">
         <button id="copy" class="primary" type="button">Copy code</button>
         <span id="copied" class="hint" role="status"></span>
@@ -41,7 +42,7 @@
       <div class="facts">
         <div><b>Pasting the code into Safari's search bar does not work.</b> Safari refuses to run code typed or pasted there and says JavaScript cannot be used that way. It only runs from a saved bookmark.</div>
         <div><b>The box above stays grey?</b> The code did not run. Almost always the bookmark's address was not replaced: open it for editing and look at the address. If it starts with https, do steps 3 and 4 again. If it starts with javascript: and tapping it still does nothing here, this device does not let bookmarks run code, and the bookmarklet cannot be used on it.</div>
-        <div><b>Works here but not on some website?</b> That website does not allow bookmarklets. Safari blocks them on many large sites and that cannot be switched off. Use another website, or use Turtle Browser's own page.</div>
+        <div><b>Works here but not on some website?</b> That website does not allow bookmarklets. Many large sites block them, nothing is shown when they do, and it cannot be switched off. Use another website, or use Turtle Browser's own page.</div>
         <div><b>Blank start page?</b> Bookmarklets do nothing there. Open a website first.</div>
       </div>
 

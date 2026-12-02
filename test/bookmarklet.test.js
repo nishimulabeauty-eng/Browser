@@ -71,10 +71,11 @@ test("tapping the bookmarklet on another site draws a working browser into that 
 
   // The setup page hands out the bookmark code...
   const setup = await page.goto(`http://127.0.0.1:${app.port}/bookmarklet`);
-  assert.match(setup.headers()["content-security-policy"], /script-src 'self' 'unsafe-inline'/, "bookmarklets may run on the setup page");
+  assert.equal(setup.headers()["content-security-policy"], undefined, "nothing on the setup page stops a bookmarklet");
   const code = await page.$eval("#code", (box) => box.value);
-  assert.match(code, /^javascript:[A-Za-z0-9%().'!*~_-]+$/, "the code is plain enough to survive being pasted into a bookmark");
-  assert.ok(decodeURIComponent(code).includes(`s.src='http://127.0.0.1:${app.port}/bookmarklet.js'`), code);
+  // No spaces, braces, arrows or % signs: nothing for a bookmark editor to re-write.
+  assert.match(code, /^javascript:[A-Za-z0-9().,'=:\/_-]+$/, code);
+  assert.ok(code.includes(`.src='http://127.0.0.1:${app.port}/bookmarklet.js'`), code);
   // Run the way a strict browser (Safari) runs a bookmark: as a javascript:
   // address that the page's own security policy applies to.
   const tap = () => page.evaluate((address) => { location.href = address; }, code);
@@ -93,12 +94,11 @@ test("tapping the bookmarklet on another site draws a working browser into that 
   await page.waitForSelector("#menu-button", { visible: true });
   assert.equal(await page.$eval("#menu-bookmarklet", (item) => item.hidden), false);
 
-  // A site that forbids added scripts gets a message instead of silence.
-  const direct = () => page.evaluate(decodeURIComponent(code.slice("javascript:".length)));
+  // A site that forbids added scripts: nothing is added to it.
   await page.goto(`http://localhost:${other.address().port}/strict`);
-  await direct();
-  await until(() => messages.length === 1, "the blocked message");
-  assert.match(messages.pop(), /cannot be added to this page/);
+  await tap();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  assert.equal(await page.evaluate(() => typeof window.__turtleBrowserPanel), "undefined");
 
   await page.goto(`http://localhost:${other.address().port}/`);
   await tap();

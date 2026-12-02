@@ -3,16 +3,16 @@
 (() => {
   "use strict";
 
-  // What the bookmark runs: load /bookmarklet.js into the current page, and
-  // say so if that page refuses it.
-  const program =
-    "(function(){var s=document.createElement('script');" +
-    "s.src='" + new URL("bookmarklet.js", document.baseURI).href + "';" +
-    "s.onerror=function(){alert('Turtle Browser cannot be added to this page. Try it on another website.')};" +
-    "document.documentElement.appendChild(s)})()";
-  // Written with %-codes for spaces, braces and the like, so the address
-  // survives being pasted into a bookmark unchanged.
-  const code = "javascript:" + encodeURIComponent(program);
+  // What the bookmark runs: load /bookmarklet.js into the current page.
+  //
+  // It is written with nothing but letters, dots, brackets, quotes, commas
+  // and equals signs. No spaces, braces, arrows or % signs: those are the
+  // characters a phone's bookmark editor may re-write when the code is pasted
+  // into an address field, which silently breaks it.
+  const code =
+    "javascript:void((window.__turtleLoader=document.createElement('script')).src='" +
+    new URL("bookmarklet.js", document.baseURI).href +
+    "',document.documentElement.appendChild(window.__turtleLoader))";
 
   const box = document.getElementById("code");
   const copied = document.getElementById("copied");

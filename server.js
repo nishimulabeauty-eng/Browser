@@ -44,11 +44,11 @@ function isSameOrigin(req) {
   }
 }
 
-// The bookmarklet setup page is where a new bookmark gets tested. Safari
-// applies a page's policy to bookmarklets too, so this one page has to allow
-// them. It holds no app code and shows nothing that came from anyone else.
+// The bookmarklet setup page is where a new bookmark gets tested. Browsers
+// such as Safari apply a page's content security policy to bookmarklets, so
+// this one page is served without one. It is a static page: it holds no app
+// code and shows nothing that came from anyone else.
 const SETUP_PAGES = new Set(["/bookmarklet", "/bookmarklet.html"]);
-const SETUP_PAGE_POLICY = CONTENT_SECURITY_POLICY.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
 
 function isLoopbackHost(host) {
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
@@ -88,7 +88,7 @@ async function start(env = process.env, log = console) {
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Content-Security-Policy", SETUP_PAGES.has(req.path) ? SETUP_PAGE_POLICY : CONTENT_SECURITY_POLICY);
+    if (!SETUP_PAGES.has(req.path)) res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
     next();
   });
 

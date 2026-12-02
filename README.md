@@ -98,18 +98,21 @@ The bookmarklet does not open Turtle Browser's own page in a frame. The whole in
 
 The easy way to set it up: open Turtle Browser, choose **Bookmarklet** in the ⋮ menu (or go to `/bookmarklet` on your server), and follow the steps there. That page gives you the code with your server's address filled in, a button to copy it, and a box that turns green when you tap your new bookmark, so you know it was saved correctly.
 
-By hand: make a bookmark, edit its address, and replace it with this, using your own server's address (the setup page gives the same thing with the punctuation written as %-codes, which survives pasting better):
+By hand: make a bookmark, edit its address, and replace it with this, using your own server's address:
 
 ```
-javascript:(function(){var s=document.createElement('script');s.src='https://YOUR-SERVICE.onrender.com/bookmarklet.js';s.onerror=function(){alert('Turtle Browser cannot be added to this page. Try it on another website.')};document.documentElement.appendChild(s)})()
+javascript:void((window.__turtleLoader=document.createElement('script')).src='https://YOUR-SERVICE.onrender.com/bookmarklet.js',document.documentElement.appendChild(window.__turtleLoader))
 ```
+
+It is written without spaces, braces or % signs on purpose: phones' bookmark editors tend to re-write those, which silently breaks a bookmarklet.
 
 What to know about it:
 
 - **Use it on pages you trust.** The panel is walled off from the page underneath: that page's styles cannot change it, and it does not see ordinary clicks and typing in the panel. But the code still runs inside that page, so a site that set out to watch could read what you type, including the access code. Opening Turtle Browser's own address has no such exposure.
 - **Sign-in is short there.** A sign-in made through the bookmarklet is kept for that browser tab only and lasts 12 hours.
 - **It has to be a saved bookmark.** Safari refuses to run the code when it is pasted into the search bar ("JavaScript cannot be used this way").
-- **Many sites refuse it.** A website can forbid scripts it did not send, and many large ones do. Safari applies that to bookmarklets as well, so on those sites tapping the bookmark does nothing at all; other browsers show a message. That is the site's protection and cannot be switched off. Bookmarklets also do nothing on a blank start page. Use another website, or the direct address.
+- **Many sites refuse it.** A website can forbid scripts it did not send, and many large ones do. On those sites tapping the bookmark does nothing at all. That is the site's protection and cannot be switched off. Bookmarklets also do nothing on a blank start page. Use another website, or the direct address.
+- **Some devices refuse it.** If the bookmark's address starts with `javascript:` and tapping it does nothing even on the setup page, that device does not let bookmarks run code.
 
 ## Good to know
 
