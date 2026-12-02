@@ -490,6 +490,10 @@ async function start(env = process.env, log = console) {
   );
   guard.selfTest().then((result) => log.log(`[config] family filter: ${result}`), NOOP);
   logFonts(log);
+  // Have the browser ready for the first visitor. A cloud instance is only
+  // started because someone is opening the page, and a missing Chromium shows
+  // up in the log straight away. It is shut down again if nobody connects.
+  if (config.prewarm) engine.ensureBrowser().catch(() => log.error("[engine] " + engine.error));
 
   let closing = null;
   async function close() {

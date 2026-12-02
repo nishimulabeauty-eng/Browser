@@ -73,6 +73,7 @@ All optional. Set them as environment variables.
 | `CHROMIUM_PATH` | downloaded build | Use a specific Chrome or Chromium program. |
 | `CHROMIUM_SANDBOX` | `auto` | `auto` tries Chromium's sandbox and falls back if the host does not allow it; `on` or `off` force it. |
 | `CHROMIUM_ARGS` | none | Extra Chromium command-line switches, separated by spaces. |
+| `PREWARM` | `on` | Start Chromium when the server starts, so the first page opens sooner. `off` waits for the first visitor. |
 | `DATA_DIR` | `./data` | Where bookmarks, history and tabs are saved. |
 | `FIREBASE_DATABASE_URL`, `FIREBASE_SERVICE_ACCOUNT` | none | Save to Firebase instead of the disk. See below. |
 | `TRUST_PROXY` | automatic | Whether to trust the `X-Forwarded-For` header (on for cloud hosts). |

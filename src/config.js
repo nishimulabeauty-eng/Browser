@@ -80,6 +80,8 @@ function load(env = process.env) {
 
     chromiumPath: env.CHROMIUM_PATH || env.PUPPETEER_EXECUTABLE_PATH || "",
     chromiumSandbox: (env.CHROMIUM_SANDBOX || "auto").toLowerCase(),
+    // Start Chromium as soon as the server starts instead of on first use.
+    prewarm: flag(env.PREWARM, true),
     chromiumArgs: (env.CHROMIUM_ARGS || "").split(/\s+/).filter((arg) => arg.startsWith("--")),
 
     dataDir: env.DATA_DIR || path.join(__dirname, "..", "data"),
