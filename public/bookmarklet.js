@@ -1,21 +1,20 @@
 (function(){
-  const API="https://browser-1-28dg.onrender.com";
-  const existing=document.getElementById("turtle-browser-panel");
-  if(existing){existing.remove();return;}
-  const panel=document.createElement("div");
+  const old=document.getElementById("turtle-browser-panel");
+  if(old){old.remove();return;}
+  const panel=document.createElement("section");
   panel.id="turtle-browser-panel";
-  panel.style.cssText="position:fixed;z-index:2147483647;top:12px;left:3%;width:94%;max-width:520px;max-height:85vh;overflow:auto;background:#101827;color:white;border:1px solid #52627a;border-radius:18px;padding:14px;font:15px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 12px 40px #0009";
-  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:19px">🐢 Turtle Browser</b><button id="tb-close" class="tb-btn">Close</button></div><form id="tb-search" style="display:flex;gap:7px;margin-bottom:12px"><input id="tb-query" placeholder="Search or enter a website" style="min-width:0;flex:1;padding:12px;border-radius:10px;border:1px solid #52627a;font-size:16px"><button class="tb-go">Go</button></form><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button data-url="https://www.google.com" class="tb-btn">Google</button><button data-url="https://www.youtube.com" class="tb-btn">YouTube</button><button data-url="https://www.wikipedia.org" class="tb-btn">Wikipedia</button><button data-url="https://www.roblox.com" class="tb-btn">Roblox</button></div><div style="display:flex;gap:8px;margin-bottom:12px"><button id="tb-back" class="tb-btn">← Back</button><button id="tb-forward" class="tb-btn">Forward →</button><button id="tb-refresh" class="tb-btn">↻ Refresh</button></div><b>Bookmarks</b><div id="tb-bookmarks" style="font-size:13px;color:#d6e0ef;margin-top:7px"></div><div style="font-size:11px;color:#9eacc0;margin-top:14px">A browser-style panel inside Safari. Safari security and network restrictions still apply.</div>';
-  const css=document.createElement("style");css.textContent="#turtle-browser-panel .tb-btn{background:#29384d;color:white;border:0;border-radius:9px;padding:9px 11px}#turtle-browser-panel .tb-go{background:#69d3a2;color:#102018;border:0;border-radius:9px;padding:9px 14px;font-weight:bold}";panel.appendChild(css);document.documentElement.appendChild(panel);
-  function go(q){q=(q||"").trim();if(!q)return;const u=/^https?:\/\//i.test(q)?q:/^[\w-]+\.[a-z]{2,}(\/.*)?$/i.test(q)?"https://"+q:"https://www.google.com/search?q="+encodeURIComponent(q);location.href=u;}
-  panel.querySelector("#tb-close").onclick=()=>panel.remove();
-  panel.querySelector("#tb-search").onsubmit=e=>{e.preventDefault();go(panel.querySelector("#tb-query").value);};
-  panel.querySelectorAll("[data-url]").forEach(b=>b.onclick=()=>go(b.dataset.url));
-  panel.querySelector("#tb-back").onclick=()=>history.back();panel.querySelector("#tb-forward").onclick=()=>history.forward();panel.querySelector("#tb-refresh").onclick=()=>location.reload();
-  const area=panel.querySelector("#tb-bookmarks");
-  function get(){try{return JSON.parse(localStorage.getItem("turtle-bookmarks")||"[]");}catch(_e){return[];}}
-  function render(){const items=get();area.innerHTML="";if(!items.length){area.textContent="No bookmarks saved yet.";return;}items.forEach((item,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;margin:7px 0";const open=document.createElement("button");open.textContent=item.title;open.className="tb-btn";open.style.flex="1";open.onclick=()=>go(item.url);const del=document.createElement("button");del.textContent="×";del.className="tb-btn";del.onclick=()=>{const a=get();a.splice(i,1);localStorage.setItem("turtle-bookmarks",JSON.stringify(a));render();};row.append(open,del);area.appendChild(row);});}
-  const save=document.createElement("button");save.textContent="+ Save this page";save.className="tb-btn";save.style.marginTop="9px";save.onclick=()=>{if(!/^https?:$/.test(location.protocol))return alert("This page cannot be saved.");const a=get();if(a.length>=100)return alert("Bookmark limit reached.");a.push({title:(document.title||location.hostname).slice(0,80),url:location.href});localStorage.setItem("turtle-bookmarks",JSON.stringify(a));render();};area.appendChild(save);render();
-  const status=document.createElement("div");status.textContent="Connecting to Turtle server…";status.style.cssText="font-size:11px;color:#9eacc0;margin-top:8px";panel.appendChild(status);
-  fetch(API+"/api/health").then(r=>{if(!r.ok)throw new Error("Server unavailable");return r.json();}).then(data=>{status.textContent=data.ok?"● Connected to Turtle Node.js server":"Server responded, but is not ready";status.style.color=data.ok?"#69d3a2":"#ffcc66";}).catch(()=>{status.textContent="Server connection unavailable — try again in a moment";status.style.color="#ffcc66";});
+  panel.style.cssText="position:fixed;z-index:2147483647;inset:3vh 3vw;width:94vw;height:94vh;max-width:900px;margin:auto;background:#101827;color:#fff;border:1px solid #52627a;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px #0009;font:15px -apple-system,BlinkMacSystemFont,sans-serif";
+  const bar=document.createElement("div");
+  bar.style.cssText="display:flex;gap:7px;align-items:center;padding:10px;background:#172438";
+  const title=document.createElement("b");title.textContent="🐢 Turtle Browser";title.style.whiteSpace="nowrap";
+  const input=document.createElement("input");input.placeholder="Enter a website URL (https://...)";input.setAttribute("aria-label","Website URL");input.style.cssText="min-width:0;flex:1;padding:10px;border-radius:9px;border:1px solid #52627a;background:#26364b;color:white;font-size:16px";
+  const go=document.createElement("button");go.textContent="Go";go.style.cssText="padding:10px 14px;border:0;border-radius:9px;background:#69d3a2;color:#102018;font-weight:bold";
+  const close=document.createElement("button");close.textContent="✕";close.setAttribute("aria-label","Close");close.style.cssText="padding:10px;border:0;border-radius:9px;background:#29384d;color:white";
+  bar.append(title,input,go,close);
+  const note=document.createElement("div");note.textContent="Enter a full website address. Some sites block being displayed inside another page; Turtle Browser does not proxy or bypass those restrictions.";note.style.cssText="padding:7px 11px;background:#202f43;color:#c5d3e5;font-size:12px";
+  const frame=document.createElement("iframe");frame.title="Turtle Browser website view";frame.style.cssText="border:0;flex:1;width:100%;background:white";frame.referrerPolicy="strict-origin-when-cross-origin";
+  const footer=document.createElement("div");footer.textContent="Powered by your Turtle Browser server • Sites that prohibit embedding may not load here.";footer.style.cssText="padding:7px 10px;background:#172438;color:#9eacc0;font-size:11px";
+  function navigate(){let raw=input.value.trim();if(!raw)return;let url;try{url=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(!["http:","https:"].includes(url.protocol))throw new Error();}catch(_){note.textContent="Please enter a valid website address, such as https://example.com";return;}frame.src=url.href;note.textContent="Loading "+url.hostname+" — if the site blocks embedding, it must be opened directly in Safari."; }
+  go.onclick=navigate;input.addEventListener("keydown",e=>{if(e.key==="Enter")navigate();});close.onclick=()=>panel.remove();
+  panel.append(bar,note,frame,footer);document.documentElement.appendChild(panel);
 })();
