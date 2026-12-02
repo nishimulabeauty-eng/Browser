@@ -108,6 +108,7 @@ What to know about it:
 
 - **Use it on pages you trust.** The panel is walled off from the page underneath: that page's styles cannot change it, and it does not see ordinary clicks and typing in the panel. But the code still runs inside that page, so a site that set out to watch could read what you type, including the access code. Opening Turtle Browser's own address has no such exposure.
 - **Sign-in is short there.** A sign-in made through the bookmarklet is kept for that browser tab only and lasts 12 hours.
+- **It has to be a saved bookmark.** Safari refuses to run the code when it is pasted into the search bar ("JavaScript cannot be used this way").
 - **Many sites refuse it.** A website can forbid scripts it did not send, and many large ones do. Safari applies that to bookmarklets as well, so on those sites tapping the bookmark does nothing at all; other browsers show a message. That is the site's protection and cannot be switched off. Bookmarklets also do nothing on a blank start page. Use another website, or the direct address.
 
 ## Good to know
