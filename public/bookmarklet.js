@@ -1,4 +1,5 @@
 (function(){
+  const API="https://browser-1-28dg.onrender.com";
   const existing=document.getElementById("turtle-browser-panel");
   if(existing){existing.remove();return;}
   const panel=document.createElement("div");
@@ -15,4 +16,6 @@
   function get(){try{return JSON.parse(localStorage.getItem("turtle-bookmarks")||"[]");}catch(_e){return[];}}
   function render(){const items=get();area.innerHTML="";if(!items.length){area.textContent="No bookmarks saved yet.";return;}items.forEach((item,i)=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;margin:7px 0";const open=document.createElement("button");open.textContent=item.title;open.className="tb-btn";open.style.flex="1";open.onclick=()=>go(item.url);const del=document.createElement("button");del.textContent="×";del.className="tb-btn";del.onclick=()=>{const a=get();a.splice(i,1);localStorage.setItem("turtle-bookmarks",JSON.stringify(a));render();};row.append(open,del);area.appendChild(row);});}
   const save=document.createElement("button");save.textContent="+ Save this page";save.className="tb-btn";save.style.marginTop="9px";save.onclick=()=>{if(!/^https?:$/.test(location.protocol))return alert("This page cannot be saved.");const a=get();if(a.length>=100)return alert("Bookmark limit reached.");a.push({title:(document.title||location.hostname).slice(0,80),url:location.href});localStorage.setItem("turtle-bookmarks",JSON.stringify(a));render();};area.appendChild(save);render();
+  const status=document.createElement("div");status.textContent="Connecting to Turtle server…";status.style.cssText="font-size:11px;color:#9eacc0;margin-top:8px";panel.appendChild(status);
+  fetch(API+"/api/health").then(r=>{if(!r.ok)throw new Error("Server unavailable");return r.json();}).then(data=>{status.textContent=data.ok?"● Connected to Turtle Node.js server":"Server responded, but is not ready";status.style.color=data.ok?"#69d3a2":"#ffcc66";}).catch(()=>{status.textContent="Server connection unavailable — try again in a moment";status.style.color="#ffcc66";});
 })();
