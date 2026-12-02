@@ -137,5 +137,6 @@ Runs the unit tests and, when Chromium is installed, end-to-end tests that start
 | `src/store.js` | Saves bookmarks, history, settings and tabs (file or Firebase) |
 | `src/urls.js` | Turns what you type into a web address or a search |
 | `src/config.js` | Reads the settings above |
+| `scripts/install-browser.js` | Install step that makes sure Chromium is downloaded, also when the host reuses cached packages |
 | `scripts/install-fonts.js` | Install step that downloads language fonts a bare server lacks |
 | `public/` | The page itself: `index.html`, `app.css`, `app.js`, icons, `bookmarklet.js` |
