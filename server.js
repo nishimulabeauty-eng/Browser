@@ -8,7 +8,8 @@ const express = require("express");
 const { WebSocketServer } = require("ws");
 
 const configModule = require("./src/config");
-const { Auth, randomCode } = require("./src/auth");
+const { Auth, randomCode, EMBED_TOKEN_TTL_MS } = require("./src/auth");
+const { buildBookmarklet } = require("./src/embed");
 const { Guard } = require("./src/netguard");
 const { EgressProxy } = require("./src/egress-proxy");
 const { Store } = require("./src/store");
@@ -32,6 +33,16 @@ const CONTENT_SECURITY_POLICY = [
   "base-uri 'none'",
   "form-action 'self'",
 ].join("; ");
+
+/** True unless the request was made by a page from some other site. */
+function isSameOrigin(req) {
+  if (!req.headers.origin) return true;
+  try {
+    return new URL(req.headers.origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
 
 function isLoopbackHost(host) {
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
@@ -80,6 +91,16 @@ async function start(env = process.env, log = console) {
     res.setHeader("Cache-Control", "no-store");
     next();
   });
+  // The bookmarklet runs inside other sites' pages and calls these from there.
+  // No cookies are involved: signing in still takes the access code.
+  api.use((req, res, next) => {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Headers", "content-type");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Max-Age", "600");
+    if (req.method === "OPTIONS") return res.status(204).end();
+    next();
+  });
   api.use(express.json({ limit: "10kb" }));
 
   api.get("/health", (_req, res) => {
@@ -101,17 +122,23 @@ async function start(env = process.env, log = console) {
       return res.status(401).json({ error: "That access code is not right." });
     }
     auth.recordSuccess(ip);
-    res.json(auth.issueToken());
+    res.json(isSameOrigin(req) ? auth.issueToken() : auth.issueToken(Date.now(), EMBED_TOKEN_TTL_MS));
   });
 
   api.use((_req, res) => res.status(404).json({ error: "Not found" }));
   api.use((err, _req, res, _next) => res.status(400).json({ error: "Bad request" }));
   app.use("/api", api);
 
+  const bookmarklet = buildBookmarklet(path.join(__dirname, "public"));
+  app.get("/bookmarklet.js", (_req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.type("application/javascript").send(bookmarklet);
+  });
+
   app.use(
     express.static(path.join(__dirname, "public"), {
       setHeaders(res, file) {
-        res.setHeader("Cache-Control", file.endsWith(".html") || file.endsWith("bookmarklet.js") ? "no-cache" : "public, max-age=600");
+        res.setHeader("Cache-Control", file.endsWith(".html") ? "no-cache" : "public, max-age=600");
       },
     })
   );
@@ -130,17 +157,11 @@ async function start(env = process.env, log = console) {
     try {
       pathname = new URL(req.url, "http://x").pathname;
     } catch {}
-    // Only pages served by this server may connect, so another website open
-    // in the same browser cannot drive Turtle Browser.
-    let sameOrigin = true;
-    if (req.headers.origin) {
-      try {
-        sameOrigin = new URL(req.headers.origin).host === req.headers.host;
-      } catch {
-        sameOrigin = false;
-      }
-    }
-    if (pathname !== "/ws" || !sameOrigin) {
+    // Pages served by this server may always connect. Other sites' pages (the
+    // bookmarklet running inside them) may only when an access code is set:
+    // then the connection is useless without signing in. With no code, any
+    // website open in the same browser could otherwise drive Turtle Browser.
+    if (pathname !== "/ws" || !(isSameOrigin(req) || auth.required)) {
       socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;

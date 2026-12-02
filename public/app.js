@@ -1,15 +1,26 @@
 // Turtle Browser - the page you see. It draws the picture that the browser on
 // the server sends, and sends your clicks, touches and typing back to it.
+//
+// It runs in two places: on Turtle Browser's own page, and inside any other
+// page when started by the bookmarklet (src/embed.js wraps this file for
+// that). There it lives in a closed shadow root, so the two pages' styles and
+// scripts stay apart, and talks to the Turtle Browser server directly.
 (() => {
   "use strict";
 
-  const $ = (id) => document.getElementById(id);
+  // Provided by the bookmarklet wrapper; absent on Turtle Browser's own page.
+  const embed = typeof TURTLE_EMBED === "undefined" ? null : TURTLE_EMBED;
+  const root = embed ? embed.root : document; // where our elements live
+  const base = embed ? embed.base : document.baseURI; // the Turtle Browser server
+  const focused = () => root.activeElement;
+
+  const $ = (id) => root.getElementById(id);
   const els = {
     login: $("login"), loginForm: $("login-form"), loginCode: $("login-code"), loginError: $("login-error"),
     app: $("app"), tabstrip: $("tabstrip"),
     back: $("back"), forward: $("forward"), reload: $("reload"),
     addressForm: $("address-form"), address: $("address"), badge: $("site-badge"),
-    star: $("star"), keyboard: $("keyboard"), menuButton: $("menu-button"), progress: $("progress"),
+    star: $("star"), keyboard: $("keyboard"), menuButton: $("menu-button"), embedClose: $("embed-close"), progress: $("progress"),
     stage: $("stage"), screen: $("screen"),
     start: $("start"), startForm: $("start-form"), startInput: $("start-input"), startBookmarks: $("start-bookmarks"), startHint: $("start-hint"),
     notice: $("notice"), noticeSpinner: $("notice-spinner"), noticeTitle: $("notice-title"), noticeText: $("notice-text"), noticeCode: $("notice-code"), noticeAction: $("notice-action"),
@@ -26,9 +37,12 @@
   const MOD = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
   const FRAME_HEADER_BYTES = 24;
 
+  // On another site's page the sign-in is kept for this browser tab only,
+  // because that site's own scripts can read what is stored here.
+  const storeName = embed ? "sessionStorage" : "localStorage";
   const storage = {
-    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-    set(key, value) { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch {} },
+    get(key) { try { return window[storeName].getItem(key); } catch { return null; } },
+    set(key, value) { try { value === null ? window[storeName].removeItem(key) : window[storeName].setItem(key, value); } catch {} },
   };
 
   const state = {
@@ -36,6 +50,7 @@
     authRequired: false,
     ws: null,
     conn: "connecting", // connecting | open | retrying
+    blocked: "", // why Turtle Browser cannot run on this page, if it cannot
     everConnected: false,
     denied: false,
     retries: 0,
@@ -110,14 +125,31 @@
   // --------------------------------------------------------- connection
 
   async function boot() {
+    let reachable = true;
     try {
-      const status = await (await fetch("api/status", { cache: "no-store" })).json();
+      const status = await (await fetch(new URL("api/status", base), { cache: "no-store" })).json();
       state.authRequired = Boolean(status.authRequired);
     } catch {
+      reachable = false;
       state.authRequired = false;
     }
-    if (state.authRequired && !state.token) showLogin("");
-    else showApp();
+    if (embed && !reachable) {
+      block("Turtle Browser could not reach its server from this page. The page may not allow it: try the bookmarklet on another page.");
+    } else if (embed && !state.authRequired) {
+      block("This Turtle Browser server has no access code, so it can only be used on its own page.");
+    } else if (state.authRequired && !state.token) {
+      showLogin("");
+    } else {
+      showApp();
+    }
+  }
+
+  // Inside another page: that page's rules can forbid what Turtle Browser needs.
+  function block(reason) {
+    state.blocked = reason;
+    els.login.hidden = true;
+    els.app.hidden = false;
+    render();
   }
 
   function showLogin(message) {
@@ -140,7 +172,7 @@
     e.preventDefault();
     els.loginError.textContent = "";
     try {
-      const res = await fetch("api/login", {
+      const res = await fetch(new URL("api/login", base), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ code: els.loginCode.value }),
@@ -170,7 +202,8 @@
   function connect() {
     clearTimeout(retryTimer);
     if (state.ws) return;
-    const url = new URL("ws", document.baseURI);
+    if (state.blocked) return;
+    const url = new URL("ws", base);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     url.search = "";
     const ws = new WebSocket(url);
@@ -215,7 +248,7 @@
   }
 
   // Free the server's resources while this page sits in a background tab.
-  document.addEventListener("visibilitychange", () => {
+  const onVisibility = () => {
     clearTimeout(hiddenTimer);
     if (document.hidden) {
       hiddenTimer = setTimeout(() => {
@@ -225,7 +258,8 @@
       state.retries = 0;
       connect();
     }
-  });
+  };
+  document.addEventListener("visibilitychange", onVisibility);
 
   function onMessage(m) {
     switch (m.t) {
@@ -298,7 +332,7 @@
       els.pill.hidden = true;
       state.dialog = null;
       renderDialog();
-      if (document.activeElement === els.address) els.address.blur();
+      if (focused() === els.address) els.address.blur();
     }
     state.active = id;
     try { sessionStorage.setItem("turtle.tab", String(id)); } catch {}
@@ -388,7 +422,9 @@
   // Keeps the browser above the on-screen keyboard on phones and tablets.
   function layout() {
     const vv = window.visualViewport;
-    if (vv) {
+    if (embed) {
+      embed.place();
+    } else if (vv) {
       document.documentElement.style.setProperty("--vv-height", vv.height + "px");
       document.documentElement.style.setProperty("--vv-top", vv.offsetTop + "px");
     }
@@ -505,7 +541,7 @@
     els.progress.classList.toggle("on", loading);
 
     const url = tab ? tab.url : "";
-    if (document.activeElement !== els.address) els.address.value = prettyUrl(url);
+    if (focused() !== els.address) els.address.value = prettyUrl(url);
     const badge = !url ? "search" : url.startsWith("https://") ? "lock" : "warn";
     els.badge.firstElementChild.setAttribute("href", "#i-" + badge);
     els.badge.classList.toggle("insecure", badge === "warn");
@@ -521,7 +557,7 @@
     els.menuReload.disabled = els.reload.disabled;
     els.menuStar.disabled = !canStar;
     els.menuStar.textContent = starred ? "Remove bookmark" : "Bookmark this page";
-    document.title = tab && tab.state !== "empty" ? tabLabel(tab) + " - Turtle Browser" : "Turtle Browser";
+    if (!embed) document.title = tab && tab.state !== "empty" ? tabLabel(tab) + " - Turtle Browser" : "Turtle Browser";
   }
 
   const ERROR_TEXT = {
@@ -552,12 +588,11 @@
   }
 
   function currentNotice(tab) {
+    if (state.blocked) return { title: "Turtle Browser can't run on this page", text: state.blocked };
     if (state.conn !== "open") {
-      return {
-        spin: true,
-        title: state.conn === "retrying" ? "Reconnecting…" : "Connecting…",
-        text: state.retries > 2 ? "The server may be waking up. On free hosting this can take about a minute." : "",
-      };
+      let text = state.retries > 2 ? "The server may be waking up. On free hosting this can take about a minute." : "";
+      if (embed && state.retries > 2 && !state.everConnected) text += " If it never connects, this page may not allow it: try the bookmarklet on another page.";
+      return { spin: true, title: state.conn === "retrying" ? "Reconnecting…" : "Connecting…", text };
     }
     if (!tab) return { spin: true, title: "Loading…" };
     if (tab.state === "empty") return null;
@@ -585,7 +620,7 @@
       renderStage.lastStart = tab.id;
       els.startInput.value = "";
       // Put the cursor in the search box, unless the person is already typing somewhere.
-      const elsewhere = document.activeElement && document.activeElement !== document.body && document.activeElement !== els.kbd;
+      const elsewhere = focused() && focused() !== document.body && focused() !== els.kbd;
       if (!touchMode && !state.panel && els.dialog.hidden && !elsewhere) els.startInput.focus();
     }
     if (!showStart) renderStage.lastStart = 0;
@@ -692,7 +727,7 @@
     els.menu.hidden = !open;
     els.menuButton.setAttribute("aria-expanded", String(open));
   });
-  document.addEventListener("pointerdown", (e) => {
+  root.addEventListener("pointerdown", (e) => {
     if (!els.menu.hidden && !els.menu.contains(e.target) && !els.menuButton.contains(e.target)) closeMenu();
   });
   els.menu.addEventListener("click", (e) => {
@@ -844,7 +879,7 @@
   }
 
   function focusPage() {
-    if (document.activeElement !== els.kbd) els.kbd.focus({ preventScroll: true });
+    if (focused() !== els.kbd) els.kbd.focus({ preventScroll: true });
   }
 
   const clicks = { time: 0, x: 0, y: 0, button: -1, count: 0 };
@@ -982,7 +1017,7 @@
   function onFields(m) {
     state.fields = { rects: Array.isArray(m.rects) ? m.rects : [], focus: m.focus };
     if (!touchMode) return;
-    const typing = document.activeElement === els.kbd;
+    const typing = focused() === els.kbd;
     if (m.focus === "none") {
       els.pill.hidden = true;
       if (typing) els.kbd.blur();
@@ -993,7 +1028,7 @@
 
   els.pill.addEventListener("click", openKeyboard);
   els.keyboard.addEventListener("click", () => {
-    if (document.activeElement === els.kbd) els.kbd.blur();
+    if (focused() === els.kbd) els.kbd.blur();
     else openKeyboard();
   });
   els.kbd.addEventListener("focus", () => (els.pill.hidden = true));
@@ -1027,7 +1062,7 @@
     send({ t: "key", k: "up", key, code: key, kc, m: 0 });
   }
 
-  document.addEventListener("keydown", (e) => {
+  root.addEventListener("keydown", (e) => {
     if (typingElsewhere(e.target) || !pageIsShown()) return;
     if (e.isComposing || e.keyCode === 229 || e.key === "Dead" || e.key === "Process" || e.key === "Unidentified") return;
     if (e.key === "F11" || e.key === "F12") return;
@@ -1050,14 +1085,14 @@
     sendKey("down", e, m);
   });
 
-  document.addEventListener("keyup", (e) => {
+  root.addEventListener("keyup", (e) => {
     if (typingElsewhere(e.target) || !pageIsShown()) return;
     if (e.keyCode === 229 || e.key === "Dead" || e.key === "Process" || e.key === "Unidentified") return;
     if (touchMode && [...e.key].length === 1) return;
     sendKey("up", e, modifiers(e));
   });
 
-  document.addEventListener("paste", (e) => {
+  root.addEventListener("paste", (e) => {
     if (typingElsewhere(e.target) || !pageIsShown()) return;
     const text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
     e.preventDefault();
@@ -1153,6 +1188,50 @@
     if (!e.isComposing) resetSink();
   });
   resetSink();
+
+  // ------------------------------------------- inside another page only
+
+  if (embed) {
+    els.embedClose.hidden = false;
+    els.embedClose.addEventListener("click", () => embed.close());
+
+    // What happens in the panel stays in the panel: the page underneath does
+    // not get to react to (or casually watch) clicks, touches and typing here.
+    const PRIVATE_EVENTS = [
+      "keydown", "keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut",
+      "compositionstart", "compositionupdate", "compositionend",
+      "pointerdown", "pointerup", "pointermove", "pointercancel", "mousedown", "mouseup", "mousemove",
+      "click", "dblclick", "auxclick", "contextmenu", "wheel",
+      "touchstart", "touchmove", "touchend", "touchcancel", "focusin", "focusout",
+    ];
+    for (const type of PRIVATE_EVENTS) root.addEventListener(type, (e) => e.stopPropagation());
+    // A click on the page outside the panel closes the menu.
+    const outside = () => closeMenu();
+    document.addEventListener("pointerdown", outside);
+
+    // The page's own security rules can forbid the connection to the server.
+    const onViolation = (e) => {
+      const target = String(e.blockedURI || "");
+      if (!target || !target.includes(new URL(base).host) || state.everConnected) return;
+      block("This page does not allow connections to the Turtle Browser server. Try the bookmarklet on another page.");
+    };
+    document.addEventListener("securitypolicyviolation", onViolation);
+
+    embed.onClose(() => {
+      state.denied = true; // stops reconnecting
+      clearTimeout(retryTimer);
+      clearTimeout(hiddenTimer);
+      if (state.ws) state.ws.close();
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("securitypolicyviolation", onViolation);
+      window.removeEventListener("resize", layout);
+      if (window.visualViewport) {
+        visualViewport.removeEventListener("resize", layout);
+        visualViewport.removeEventListener("scroll", layout);
+      }
+    });
+  }
 
   // ---------------------------------------------------------------- go
 

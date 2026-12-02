@@ -206,6 +206,12 @@ test("browsing", { timeout: 120000 }, async (t) => {
     await other.close();
   });
 
+  await t.test("with no access code, other websites cannot connect at all", async () => {
+    const foreign = await new TestClient(app.port, { origin: "https://evil.example" }).open();
+    assert.equal(foreign.refused, 403);
+    assert.equal(foreign.init, null);
+  });
+
   await t.test("the tab limit is enforced", async () => {
     for (let i = client.tabs.length; i < app.config.maxTabs; i++) client.send({ t: "tab.new" });
     await until(() => client.tabs.length === app.config.maxTabs, "the tabs to open");
@@ -312,10 +318,24 @@ test("the access code keeps strangers out", { timeout: 30000 }, async (t) => {
   assert.equal(signedIn.init.server.authRequired, true);
   await signedIn.close();
 
-  // Another website cannot connect from the visitor's browser.
-  const foreign = await new TestClient(app.port, { origin: "https://evil.example" }).open({ token });
-  assert.equal(foreign.refused, 403);
-  assert.equal(foreign.init, null);
+  // The bookmarklet runs inside other sites' pages, so those may connect, but
+  // only with a sign-in. Without one a foreign page gets nothing.
+  const bookmarklet = await new TestClient(app.port, { origin: "https://some-site.example" }).open({ token });
+  assert.equal(bookmarklet.refused, false);
+  assert.equal(bookmarklet.init.server.authRequired, true);
+  await bookmarklet.close();
+  const stranger = await new TestClient(app.port, { origin: "https://evil.example" }).open();
+  assert.equal(stranger.denied, true);
+  assert.equal(stranger.init, null);
+
+  // Sign-ins made from inside another site's page are short-lived.
+  const preflight = await fetch(base + "/api/login", { method: "OPTIONS", headers: { origin: "https://some-site.example", "access-control-request-method": "POST" } });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+  const embedded = await fetch(base + "/api/login", { method: "POST", headers: { "content-type": "application/json", origin: "https://some-site.example" }, body: JSON.stringify({ code: "green-turtle-42" }) });
+  const hours = ((await embedded.json()).expires - Date.now()) / 3600000;
+  assert.ok(hours > 11 && hours <= 12, "embedded sign-in lasts " + hours + " hours");
+  assert.ok(((await (await post("green-turtle-42")).json()).expires - Date.now()) / 86400000 > 29);
 
   // Guessing is slowed down.
   for (let i = 0; i < 8; i++) await post("guess-" + i);

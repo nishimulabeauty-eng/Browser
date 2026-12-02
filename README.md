@@ -90,9 +90,11 @@ Free cloud instances lose their disk on every restart, so bookmarks, history and
 
 The service-account key is a password to your Firebase project. Put it only in the host's environment settings. Never commit it to GitHub or paste it into a chat.
 
-## The Safari bookmarklet
+## The bookmarklet
 
-Opening the site directly (or from the home screen) is the simplest way in. A bookmarklet is also provided: it opens Turtle Browser in a panel over the page you are on, and tapping it again closes the panel.
+Opening the site directly (or from the home screen) is the simplest way in. There is also a bookmarklet: tap it on any web page and Turtle Browser is drawn into a panel on that page; tap it again, or the ✕ in its toolbar, to close it.
+
+The bookmarklet does not open Turtle Browser's own page in a frame. The whole interface is added to the page you are on, and it talks to your server in the background. The server only accepts that when an access code is set.
 
 Make a bookmark, edit its address, and replace it with this, using your own server's address:
 
@@ -100,7 +102,11 @@ Make a bookmark, edit its address, and replace it with this, using your own serv
 javascript:(()=>{const s=document.createElement('script');s.src='https://YOUR-SERVICE.onrender.com/bookmarklet.js';document.documentElement.appendChild(s)})()
 ```
 
-Some pages forbid added scripts, and the bookmarklet does nothing there. Open the site directly instead.
+What to know about it:
+
+- **Use it on pages you trust.** The panel is walled off from the page underneath: that page's styles cannot change it, and it does not see ordinary clicks and typing in the panel. But the code still runs inside that page, so a site that set out to watch could read what you type, including the access code. Opening Turtle Browser's own address has no such exposure.
+- **Sign-in is short there.** A sign-in made through the bookmarklet is kept for that browser tab only and lasts 12 hours.
+- **Some pages refuse it.** Pages can forbid added scripts (then nothing happens) or connections to other servers (then the panel says so). Use another page, or the direct address.
 
 ## Good to know
 
@@ -136,7 +142,8 @@ Runs the unit tests and, when Chromium is installed, end-to-end tests that start
 | `src/auth.js` | Access code and sign-in tokens |
 | `src/store.js` | Saves bookmarks, history, settings and tabs (file or Firebase) |
 | `src/urls.js` | Turns what you type into a web address or a search |
+| `src/embed.js` | Builds `/bookmarklet.js`: the same interface wrapped to run inside another page |
 | `src/config.js` | Reads the settings above |
 | `scripts/install-browser.js` | Install step that makes sure Chromium is downloaded, also when the host reuses cached packages |
 | `scripts/install-fonts.js` | Install step that downloads language fonts a bare server lacks |
-| `public/` | The page itself: `index.html`, `app.css`, `app.js`, icons, `bookmarklet.js` |
+| `public/` | The page itself: `index.html`, `app.css`, `app.js`, icons |

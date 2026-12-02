@@ -1,5 +1,7 @@
-:root {
-  color-scheme: dark;
+/* Turtle Browser also runs inside other pages (the bookmarklet). There, :host
+   is the panel and .turtle-root, the box that holds everything, stands in for
+   <body>. */
+:root, :host {
   --bg: #0f1826;
   --bar: #172438;
   --bar-2: #203049;
@@ -14,17 +16,18 @@
 }
 
 @media (pointer: coarse) {
-  :root { --tap: 42px; }
+  :root, :host { --tap: 42px; }
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html, body {
+html, body, .turtle-root {
   margin: 0;
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  color-scheme: dark;
   background: var(--bg);
   color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -171,7 +174,7 @@ svg .solid { fill: currentColor; stroke: none; }
 }
 #screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: default; outline: none; }
 
-.overlay { position: absolute; inset: 0; overflow: auto; background: var(--bg); touch-action: pan-y; }
+.overlay { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; background: var(--bg); touch-action: pan-y; }
 
 /* ---------- start page ---------- */
 
@@ -330,7 +333,7 @@ svg .solid { fill: currentColor; stroke: none; }
 }
 #panel header { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--line); }
 #panel h2 { margin: 0; font-size: 17px; }
-#panel-body { flex: 1; overflow: auto; padding: 8px 8px calc(16px + env(safe-area-inset-bottom)); }
+#panel-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 8px 8px calc(16px + env(safe-area-inset-bottom)); }
 #panel .empty { padding: 26px 12px; color: var(--muted); text-align: center; }
 
 .item { display: flex; align-items: center; gap: 4px; border-radius: 10px; }

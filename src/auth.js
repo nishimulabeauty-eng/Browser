@@ -5,6 +5,8 @@
 const crypto = require("crypto");
 
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// Sign-ins made by the bookmarklet from inside another site's page are kept short.
+const EMBED_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_FAILURES = 8;
 const FAILURE_WINDOW_MS = 10 * 60 * 1000;
 
@@ -32,8 +34,8 @@ class Auth {
     return crypto.createHmac("sha256", this.key).update("v1." + expires).digest("base64url");
   }
 
-  issueToken(now = Date.now()) {
-    const expires = now + TOKEN_TTL_MS;
+  issueToken(now = Date.now(), ttl = TOKEN_TTL_MS) {
+    const expires = now + ttl;
     return { token: `v1.${expires}.${this.sign(expires)}`, expires };
   }
 
@@ -88,4 +90,4 @@ function randomCode() {
   return out;
 }
 
-module.exports = { Auth, randomCode, TOKEN_TTL_MS };
+module.exports = { Auth, randomCode, TOKEN_TTL_MS, EMBED_TOKEN_TTL_MS };
