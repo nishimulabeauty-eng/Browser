@@ -739,6 +739,7 @@
     else if (action === "forward") send({ t: "forward" });
     else if (action === "reload") send({ t: "reload" });
     else if (action === "star") toggleBookmark();
+    else if (action === "bookmarklet") window.open(new URL("bookmarklet", base).href, "_blank") || (location.href = new URL("bookmarklet", base).href);
     else openPanel(action);
   });
 
@@ -796,86 +797,7 @@
     } else if (state.panel === "settings") {
       els.panelTitle.textContent = "Settings";
       renderSettings(body);
-    } else if (state.panel === "bookmarklet") {
-      els.panelTitle.textContent = "Bookmarklet";
-      renderBookmarklet(body);
     }
-  }
-
-  // The address to save as a bookmark. Tapping that bookmark on another
-  // website adds Turtle Browser to that page.
-  function bookmarkletCode() {
-    const script = new URL("bookmarklet.js", base).href;
-    return "javascript:(()=>{const s=document.createElement('script');s.src='" + script + "';" +
-      "s.onerror=()=>alert('Turtle Browser cannot be added to this page. Try it on another website.');" +
-      "document.documentElement.appendChild(s)})()";
-  }
-
-  function renderBookmarklet(body) {
-    const code = bookmarkletCode();
-    const box = el("textarea", { class: "code-box", readonly: true, rows: "7", "aria-label": "Bookmarklet code" });
-    box.value = code;
-    const copied = el("span", { class: "hint", role: "status" });
-    const copy = el("button", { class: "primary", type: "button", text: "Copy code", onclick: async () => {
-      let ok = false;
-      try {
-        await navigator.clipboard.writeText(code);
-        ok = true;
-      } catch {
-        box.focus();
-        box.select();
-        try { ok = document.execCommand("copy"); } catch {}
-      }
-      copied.textContent = ok ? "Copied." : "Press and hold the code above to copy it.";
-    } });
-    const step = (text) => el("li", { text });
-    body.replaceChildren(
-      el("div", { class: "setting" },
-        el("p", { class: "hint", text: "A bookmarklet is a bookmark that opens Turtle Browser on top of whatever website you are on." })),
-      el("div", { class: "setting" }, box, el("div", { class: "copy-row" }, copy, copied)),
-      el("div", { class: "setting" },
-        el("label", { text: touchMode ? "On an iPad or iPhone" : "Setting it up" }),
-        el("ol", { class: "steps" },
-          step("Tap Copy code."),
-          step(touchMode ? "Tap Share, then Add Bookmark, and save it. Any name will do." : "Bookmark this page. Any name will do."),
-          step(touchMode ? "Open Bookmarks, tap Edit, then tap the new bookmark." : "Edit the new bookmark."),
-          step("Delete its address, paste the code in its place, and save."),
-          step("Test it: with this page still open, tap the bookmark. A message should say that it works."),
-          step("Now open any other website and tap the bookmark there."))),
-      el("div", { class: "facts" },
-        el("div", null, el("b", { text: "Nothing happens? " }), "Bookmarklets do not run on Safari's blank start page: open a website first. If the test in step 5 shows no message, the address was not saved exactly: repeat steps 3 and 4."),
-        el("div", null, el("b", { text: "Some sites block it. " }), "You will get a message saying so. Try another website, or use this page directly.")));
-  }
-
-  function renderSettings(body) {
-    const server = state.server;
-    const search = el("select", { id: "set-search" },
-      ...state.searchEngines.map((e) => el("option", { value: e.id, text: e.name })));
-    search.value = state.settings.searchEngine || server.defaultSearch || "duckduckgo";
-    search.addEventListener("change", () => send({ t: "settings.set", settings: { searchEngine: search.value } }));
-
-    const picture = el("select", { id: "set-picture" },
-      el("option", { value: "fast", text: "Faster" }),
-      el("option", { value: "sharp", text: "Sharper" }));
-    picture.value = state.settings.picture || (server.lowPower ? "fast" : "sharp");
-    picture.addEventListener("change", () => send({ t: "settings.set", settings: { picture: picture.value } }));
-
-    const fact = (label, value) => el("div", null, el("b", { text: label + ": " }), value);
-    body.replaceChildren(
-      el("div", { class: "setting" },
-        el("label", { for: "set-search", text: "Search engine" }), search,
-        el("p", { class: "hint", text: "Used when you type words instead of a web address." })),
-      el("div", { class: "setting" },
-        el("label", { for: "set-picture", text: "Picture" }), picture,
-        el("p", { class: "hint", text: "Sharper looks better but needs a faster server and connection." })),
-      el("div", { class: "facts" },
-        fact("Server", server.lowPower ? "small (low-power mode)" : "standard"),
-        fact("Family filter", server.safeBrowsing ? "on - blocks known malware and adult sites" : "off"),
-        fact("Ad blocking", server.blockAds ? "on" : "off"),
-        fact("Bookmarks and history", server.storage === "firebase" ? "saved in Firebase" : "saved on the server's disk"),
-        fact("Version", server.version || "")),
-      el("div", { class: "setting" },
-        el("p", { class: "hint", text: "Tip: on an iPad or phone, use Share → Add to Home Screen to open Turtle Browser full screen like an app." })));
   }
 
   // -------------------------------------------------------- page dialogs

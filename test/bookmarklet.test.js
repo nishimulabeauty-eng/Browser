@@ -69,27 +69,34 @@ test("tapping the bookmarklet on another site draws a working browser into that 
   });
   const inPanel = (fn, arg) => page.evaluate(`(${fn})(document.documentElement.lastElementChild.shadowRoot, ${JSON.stringify(arg)})`);
 
-  // Turtle Browser's own page hands out the bookmark code...
-  await page.goto(`http://127.0.0.1:${app.port}/`);
+  // The setup page hands out the bookmark code...
+  const setup = await page.goto(`http://127.0.0.1:${app.port}/bookmarklet`);
+  assert.match(setup.headers()["content-security-policy"], /script-src 'self' 'unsafe-inline'/, "bookmarklets may run on the setup page");
+  const code = await page.$eval("#code", (box) => box.value);
+  assert.match(code, /^javascript:[A-Za-z0-9%().'!*~_-]+$/, "the code is plain enough to survive being pasted into a bookmark");
+  assert.ok(decodeURIComponent(code).includes(`s.src='http://127.0.0.1:${app.port}/bookmarklet.js'`), code);
+  // Run the way a strict browser (Safari) runs a bookmark: as a javascript:
+  // address that the page's own security policy applies to.
+  const tap = () => page.evaluate((address) => { location.href = address; }, code);
+
+  // ...and tapping the bookmark there confirms that it was saved correctly.
+  await tap();
+  await until(() => page.$eval("#bookmark-test", (box) => box.classList.contains("ok")), "the setup page to confirm the bookmark");
+  assert.equal(await page.evaluate(() => typeof window.__turtleBrowserPanel), "undefined");
+
+  // Turtle Browser's own page keeps its strict policy: scripts only from the server.
+  const own = await page.goto(`http://127.0.0.1:${app.port}/`);
+  assert.doesNotMatch(own.headers()["content-security-policy"], /unsafe-inline/);
   await page.waitForSelector("#login-code", { visible: true });
   await page.type("#login-code", "green-turtle-42");
   await page.click("#login-form .primary");
   await page.waitForSelector("#menu-button", { visible: true });
-  await page.click("#menu-button");
-  await page.click('#menu [data-action="bookmarklet"]');
-  const code = await page.$eval(".code-box", (box) => box.value);
-  assert.ok(code.startsWith("javascript:") && code.includes(`http://127.0.0.1:${app.port}/bookmarklet.js`), code);
-  const tap = () => page.evaluate(code.slice("javascript:".length));
-
-  // ...and tapping the bookmark there confirms that it was saved correctly.
-  await tap();
-  await until(() => messages.length === 1, "the confirmation message");
-  assert.match(messages.pop(), /bookmark works/);
-  assert.equal(await page.evaluate(() => typeof window.__turtleBrowserPanel), "undefined");
+  assert.equal(await page.$eval("#menu-bookmarklet", (item) => item.hidden), false);
 
   // A site that forbids added scripts gets a message instead of silence.
+  const direct = () => page.evaluate(decodeURIComponent(code.slice("javascript:".length)));
   await page.goto(`http://localhost:${other.address().port}/strict`);
-  await tap();
+  await direct();
   await until(() => messages.length === 1, "the blocked message");
   assert.match(messages.pop(), /cannot be added to this page/);
 

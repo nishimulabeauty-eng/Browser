@@ -26,7 +26,14 @@ const HEAD = `/* Turtle Browser bookmarklet. Tap once to open, again to close. *
   // Tapped on Turtle Browser's own page: nothing to add, but a handy way to
   // check that the bookmark was saved correctly.
   if (location.origin === new URL(base).origin) {
-    alert("Your Turtle Browser bookmark works. Now open any other website and tap it there.");
+    var note = document.getElementById("bookmark-test");
+    if (note) {
+      note.textContent = "Your bookmark works. Now open any other website and tap it there.";
+      note.className = "test-box ok";
+      note.scrollIntoView({ block: "center" });
+    } else {
+      alert("Your Turtle Browser bookmark works. Now open any other website and tap it there.");
+    }
     return;
   }
 

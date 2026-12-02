@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Turtle Browser bookmarklet</title>
+  <meta name="theme-color" content="#172438">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Unlike the Turtle Browser page itself, this page allows bookmarklets to
+       run on it (see server.js), so a new bookmark can be tested right here. -->
+  <div class="page-scroll">
+    <main class="setup">
+      <h1>Turtle Browser bookmarklet</h1>
+      <p class="hint">A bookmarklet is a bookmark that opens Turtle Browser on top of the website you are on.</p>
+
+      <textarea id="code" class="code-box" readonly rows="7" aria-label="Bookmarklet code"></textarea>
+      <div class="copy-row">
+        <button id="copy" class="primary" type="button">Copy code</button>
+        <span id="copied" class="hint" role="status"></span>
+      </div>
+
+      <h2>Set it up on an iPhone or iPad</h2>
+      <ol class="steps">
+        <li>Tap <b>Copy code</b> above.</li>
+        <li>Tap Safari's Share button, then <b>Add Bookmark</b>, and save. Any name will do.</li>
+        <li>Open Safari's bookmarks, tap <b>Edit</b>, then tap the bookmark you just made.</li>
+        <li>Delete everything in its address, paste the code there, and save.</li>
+        <li>Come back to this page and tap the bookmark. The box below should turn green.</li>
+      </ol>
+
+      <div id="bookmark-test" class="test-box" role="status">Not tested yet. Tap your new bookmark while this page is open.</div>
+
+      <p class="hint desktop-only">On a computer: drag this link to your bookmarks bar instead: <a id="drag" class="drag-link" href="#">Turtle Browser</a></p>
+
+      <h2>Using it</h2>
+      <p class="hint">Open a website, then tap the bookmark. Tap it again to close Turtle Browser.</p>
+      <div class="facts">
+        <div><b>The box above stays grey?</b> The address was not saved exactly. Do steps 3 and 4 again, and make sure the old address is completely gone before you paste.</div>
+        <div><b>Works here but not on some website?</b> That website does not allow bookmarklets. Safari blocks them on many large sites and that cannot be switched off. Use another website, or use Turtle Browser's own page.</div>
+        <div><b>Blank start page?</b> Bookmarklets do nothing there. Open a website first.</div>
+      </div>
+
+      <p><a class="plain-link" href="./">Back to Turtle Browser</a></p>
+    </main>
+  </div>
+  <script src="bookmarklet-setup.js"></script>
+</body>
+</html>

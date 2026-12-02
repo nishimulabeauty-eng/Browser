@@ -44,6 +44,12 @@ function isSameOrigin(req) {
   }
 }
 
+// The bookmarklet setup page is where a new bookmark gets tested. Safari
+// applies a page's policy to bookmarklets too, so this one page has to allow
+// them. It holds no app code and shows nothing that came from anyone else.
+const SETUP_PAGES = new Set(["/bookmarklet", "/bookmarklet.html"]);
+const SETUP_PAGE_POLICY = CONTENT_SECURITY_POLICY.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'");
+
 function isLoopbackHost(host) {
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
 }
@@ -82,7 +88,7 @@ async function start(env = process.env, log = console) {
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+    res.setHeader("Content-Security-Policy", SETUP_PAGES.has(req.path) ? SETUP_PAGE_POLICY : CONTENT_SECURITY_POLICY);
     next();
   });
 
@@ -130,10 +136,19 @@ async function start(env = process.env, log = console) {
   app.use("/api", api);
 
   const bookmarklet = buildBookmarklet(path.join(__dirname, "public"));
-  app.get("/bookmarklet.js", (_req, res) => {
+  app.get("/bookmarklet.js", (req, res) => {
+    // Helps when someone says "the bookmark does nothing": shows whether the
+    // tap got as far as this server. Only where from in general, never which page.
+    const site = req.headers["sec-fetch-site"];
+    let from = site === "same-origin" ? "the setup page" : site === "cross-site" || site === "same-site" ? "another website" : "an unknown page";
+    try {
+      if (!site && req.headers.referer) from = new URL(req.headers.referer).host === req.headers.host ? "the setup page" : "another website";
+    } catch {}
+    log.log(`[bookmarklet] script requested from ${from}`);
     res.setHeader("Cache-Control", "no-cache");
     res.type("application/javascript").send(bookmarklet);
   });
+  app.get("/bookmarklet", (_req, res) => res.sendFile(path.join(__dirname, "public", "bookmarklet.html"), { headers: { "Cache-Control": "no-cache" } }));
 
   app.use(
     express.static(path.join(__dirname, "public"), {
