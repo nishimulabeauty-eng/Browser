@@ -25,7 +25,7 @@
     start: $("start"), startForm: $("start-form"), startInput: $("start-input"), startBookmarks: $("start-bookmarks"), startHint: $("start-hint"),
     notice: $("notice"), noticeSpinner: $("notice-spinner"), noticeTitle: $("notice-title"), noticeText: $("notice-text"), noticeCode: $("notice-code"), noticeAction: $("notice-action"),
     pill: $("type-pill"), kbd: $("kbd"),
-    menu: $("menu"), menuSignOut: $("menu-sign-out"), menuForward: $("menu-forward"), menuReload: $("menu-reload"), menuStar: $("menu-star"),
+    menu: $("menu"), menuSignOut: $("menu-sign-out"), menuBookmarklet: $("menu-bookmarklet"), menuForward: $("menu-forward"), menuReload: $("menu-reload"), menuStar: $("menu-star"),
     panel: $("panel"), panelTitle: $("panel-title"), panelBody: $("panel-body"), panelClose: $("panel-close"),
     dialog: $("dialog"), dialogForm: $("dialog-form"), dialogOrigin: $("dialog-origin"), dialogMessage: $("dialog-message"), dialogInput: $("dialog-input"), dialogCancel: $("dialog-cancel"),
     toasts: $("toasts"),
@@ -796,7 +796,55 @@
     } else if (state.panel === "settings") {
       els.panelTitle.textContent = "Settings";
       renderSettings(body);
+    } else if (state.panel === "bookmarklet") {
+      els.panelTitle.textContent = "Bookmarklet";
+      renderBookmarklet(body);
     }
+  }
+
+  // The address to save as a bookmark. Tapping that bookmark on another
+  // website adds Turtle Browser to that page.
+  function bookmarkletCode() {
+    const script = new URL("bookmarklet.js", base).href;
+    return "javascript:(()=>{const s=document.createElement('script');s.src='" + script + "';" +
+      "s.onerror=()=>alert('Turtle Browser cannot be added to this page. Try it on another website.');" +
+      "document.documentElement.appendChild(s)})()";
+  }
+
+  function renderBookmarklet(body) {
+    const code = bookmarkletCode();
+    const box = el("textarea", { class: "code-box", readonly: true, rows: "7", "aria-label": "Bookmarklet code" });
+    box.value = code;
+    const copied = el("span", { class: "hint", role: "status" });
+    const copy = el("button", { class: "primary", type: "button", text: "Copy code", onclick: async () => {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(code);
+        ok = true;
+      } catch {
+        box.focus();
+        box.select();
+        try { ok = document.execCommand("copy"); } catch {}
+      }
+      copied.textContent = ok ? "Copied." : "Press and hold the code above to copy it.";
+    } });
+    const step = (text) => el("li", { text });
+    body.replaceChildren(
+      el("div", { class: "setting" },
+        el("p", { class: "hint", text: "A bookmarklet is a bookmark that opens Turtle Browser on top of whatever website you are on." })),
+      el("div", { class: "setting" }, box, el("div", { class: "copy-row" }, copy, copied)),
+      el("div", { class: "setting" },
+        el("label", { text: touchMode ? "On an iPad or iPhone" : "Setting it up" }),
+        el("ol", { class: "steps" },
+          step("Tap Copy code."),
+          step(touchMode ? "Tap Share, then Add Bookmark, and save it. Any name will do." : "Bookmark this page. Any name will do."),
+          step(touchMode ? "Open Bookmarks, tap Edit, then tap the new bookmark." : "Edit the new bookmark."),
+          step("Delete its address, paste the code in its place, and save."),
+          step("Test it: with this page still open, tap the bookmark. A message should say that it works."),
+          step("Now open any other website and tap the bookmark there."))),
+      el("div", { class: "facts" },
+        el("div", null, el("b", { text: "Nothing happens? " }), "Bookmarklets do not run on Safari's blank start page: open a website first. If the test in step 5 shows no message, the address was not saved exactly: repeat steps 3 and 4."),
+        el("div", null, el("b", { text: "Some sites block it. " }), "You will get a message saying so. Try another website, or use this page directly.")));
   }
 
   function renderSettings(body) {
@@ -1192,6 +1240,7 @@
   // ------------------------------------------- inside another page only
 
   if (embed) {
+    els.menuBookmarklet.hidden = true;
     els.embedClose.hidden = false;
     els.embedClose.addEventListener("click", () => embed.close());
 

@@ -23,6 +23,12 @@ const HEAD = `/* Turtle Browser bookmarklet. Tap once to open, again to close. *
   var script = document.currentScript;
   var base = script && script.src ? new URL(".", script.src).href : "";
   if (!base) { alert("Turtle Browser: could not find the server address."); return; }
+  // Tapped on Turtle Browser's own page: nothing to add, but a handy way to
+  // check that the bookmark was saved correctly.
+  if (location.origin === new URL(base).origin) {
+    alert("Your Turtle Browser bookmark works. Now open any other website and tap it there.");
+    return;
+  }
 
   var host = document.createElement("div");
   var set = function (name, value) { host.style.setProperty(name, value, "important"); };

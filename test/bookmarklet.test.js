@@ -34,8 +34,9 @@ test("tapping the bookmarklet on another site draws a working browser into that 
   const site = createSite();
   const sitePort = await site.listen();
   // "Some other website": a different origin from the Turtle Browser server.
-  const other = http.createServer((_req, res) => {
+  const other = http.createServer((req, res) => {
     res.setHeader("content-type", "text/html");
+    if (req.url === "/strict") res.setHeader("content-security-policy", "script-src 'self'");
     res.end(`<!doctype html><title>Other site</title><style>* { color: red !important; letter-spacing: 9px; } input { width: 5px !important; }</style>
       <h1>Other site</h1><script>window.seen = []; for (const type of ["keydown", "click", "pointerdown"]) document.addEventListener(type, () => window.seen.push(type));</script>`);
   });
@@ -61,25 +62,48 @@ test("tapping the bookmarklet on another site draws a working browser into that 
       return attach.call(this, { ...init, mode: "open" });
     };
   });
-  const tap = () => page.evaluate((src) => new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = resolve;
-    s.onerror = reject;
-    document.documentElement.appendChild(s);
-  }), `http://127.0.0.1:${app.port}/bookmarklet.js`);
+  const messages = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    dialog.accept().catch(() => {});
+  });
   const inPanel = (fn, arg) => page.evaluate(`(${fn})(document.documentElement.lastElementChild.shadowRoot, ${JSON.stringify(arg)})`);
+
+  // Turtle Browser's own page hands out the bookmark code...
+  await page.goto(`http://127.0.0.1:${app.port}/`);
+  await page.waitForSelector("#login-code", { visible: true });
+  await page.type("#login-code", "green-turtle-42");
+  await page.click("#login-form .primary");
+  await page.waitForSelector("#menu-button", { visible: true });
+  await page.click("#menu-button");
+  await page.click('#menu [data-action="bookmarklet"]');
+  const code = await page.$eval(".code-box", (box) => box.value);
+  assert.ok(code.startsWith("javascript:") && code.includes(`http://127.0.0.1:${app.port}/bookmarklet.js`), code);
+  const tap = () => page.evaluate(code.slice("javascript:".length));
+
+  // ...and tapping the bookmark there confirms that it was saved correctly.
+  await tap();
+  await until(() => messages.length === 1, "the confirmation message");
+  assert.match(messages.pop(), /bookmark works/);
+  assert.equal(await page.evaluate(() => typeof window.__turtleBrowserPanel), "undefined");
+
+  // A site that forbids added scripts gets a message instead of silence.
+  await page.goto(`http://localhost:${other.address().port}/strict`);
+  await tap();
+  await until(() => messages.length === 1, "the blocked message");
+  assert.match(messages.pop(), /cannot be added to this page/);
 
   await page.goto(`http://localhost:${other.address().port}/`);
   await tap();
+  await page.waitForSelector(">>> #login-code", { visible: true });
   assert.equal(await page.evaluate(() => window.requestedMode), "closed");
   assert.equal(page.frames().length, 1, "no frame was added to the page");
 
   // Sign in, then open a site.
-  await page.waitForSelector(">>> #login-code", { visible: true });
   await page.type(">>> #login-code", "green-turtle-42");
   await page.click(">>> #login-form .primary");
   await page.waitForSelector(">>> #start-input", { visible: true });
+  assert.equal(await inPanel((r) => r.getElementById("menu-bookmarklet").hidden), true);
   // The other site's styles do not reach into the panel.
   const look = await inPanel((r) => ({ spacing: getComputedStyle(r.getElementById("address")).letterSpacing, color: getComputedStyle(r.getElementById("address")).color, width: r.getElementById("address").offsetWidth }));
   assert.equal(look.spacing, "normal");
@@ -109,6 +133,6 @@ test("tapping the bookmarklet on another site draws a working browser into that 
 
   // A second tap closes it and disconnects from the server.
   await tap();
-  assert.equal(await page.evaluate(() => document.documentElement.lastElementChild.shadowRoot), null);
+  await until(() => page.evaluate(() => !window.__turtleBrowserPanel && !document.documentElement.lastElementChild.shadowRoot), "the panel to close");
   await until(() => [...app.engine.tabs.values()].every((tab) => tab.viewers.size === 0), "the panel to disconnect");
 });

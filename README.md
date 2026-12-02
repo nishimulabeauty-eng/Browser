@@ -96,17 +96,21 @@ Opening the site directly (or from the home screen) is the simplest way in. Ther
 
 The bookmarklet does not open Turtle Browser's own page in a frame. The whole interface is added to the page you are on, and it talks to your server in the background. The server only accepts that when an access code is set.
 
-Make a bookmark, edit its address, and replace it with this, using your own server's address:
+The easy way to set it up: open Turtle Browser, choose **Bookmarklet** in the ⋮ menu, and follow the steps there. It gives you the code with your server's address filled in and a button to copy it.
+
+By hand: make a bookmark, edit its address, and replace it with this, using your own server's address:
 
 ```
-javascript:(()=>{const s=document.createElement('script');s.src='https://YOUR-SERVICE.onrender.com/bookmarklet.js';document.documentElement.appendChild(s)})()
+javascript:(()=>{const s=document.createElement('script');s.src='https://YOUR-SERVICE.onrender.com/bookmarklet.js';s.onerror=()=>alert('Turtle Browser cannot be added to this page. Try it on another website.');document.documentElement.appendChild(s)})()
 ```
+
+To check the bookmark, tap it while Turtle Browser's own page is open: a message says that it works. If nothing happens there, the address was not saved exactly. Bookmarklets also do nothing on a browser's blank start page, so open a website first.
 
 What to know about it:
 
 - **Use it on pages you trust.** The panel is walled off from the page underneath: that page's styles cannot change it, and it does not see ordinary clicks and typing in the panel. But the code still runs inside that page, so a site that set out to watch could read what you type, including the access code. Opening Turtle Browser's own address has no such exposure.
 - **Sign-in is short there.** A sign-in made through the bookmarklet is kept for that browser tab only and lasts 12 hours.
-- **Some pages refuse it.** Pages can forbid added scripts (then nothing happens) or connections to other servers (then the panel says so). Use another page, or the direct address.
+- **Some pages refuse it.** Pages can forbid added scripts or connections to other servers. You get a message saying so. Use another page, or the direct address.
 
 ## Good to know
 

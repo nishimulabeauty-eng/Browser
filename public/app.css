@@ -354,6 +354,18 @@ svg .solid { fill: currentColor; stroke: none; }
 .setting { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px; }
 .setting label { font-weight: 600; }
 .setting .hint { line-height: 1.4; }
+.code-box {
+  width: 100%; padding: 10px 12px; resize: none;
+  background: var(--field); color: var(--text);
+  border: 1.5px solid var(--line); border-radius: 10px; outline: 0;
+  font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere; word-break: break-all;
+  user-select: all; -webkit-user-select: all;
+}
+.code-box:focus { border-color: var(--accent); }
+.copy-row { display: flex; align-items: center; gap: 12px; }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); }
+.steps li::marker { color: var(--accent); font-weight: 650; }
 .facts { margin: 4px 10px 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 13.5px; display: grid; gap: 6px; }
 .facts b { color: var(--text); font-weight: 600; }
 
